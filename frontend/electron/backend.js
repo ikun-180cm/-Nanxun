@@ -93,7 +93,15 @@ async function ensure() {
   if (!fs.existsSync(script)) {
     return { ok: false, error: `找不到后端入口：${script}`, url: healthUrl() };
   }
-  const env = { ...process.env, PORT: String(port()), HOST: '127.0.0.1' };
+  // 桌面包必须显式走包内 SQLite：默认数据库是 MySQL（给服务器部署用），
+  // 不设 HECS_DB_URL 时打包应用会去连本机 3306，注册/登录全 500。
+  const dbPath = path.join(dir, 'db', 'app.db');
+  const env = {
+    ...process.env,
+    PORT: String(port()),
+    HOST: '127.0.0.1',
+    HECS_DB_URL: process.env.HECS_DB_URL || ('sqlite:///' + dbPath.replace(/\\/g, '/')),
+  };
   try {
     child = spawn(pythonBin(), ['-u', 'serve.py'], {
       cwd: dir,

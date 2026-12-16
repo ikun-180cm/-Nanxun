@@ -1,8 +1,10 @@
 """数据库连接与会话管理。"""
 from collections.abc import Generator
 from contextlib import contextmanager
+from pathlib import Path
 
 from sqlalchemy import create_engine
+from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -25,6 +27,13 @@ if settings.database_url.startswith('sqlite'):
     # SQLite 是单写者，连接池开大只会互相等锁
     _POOL.pop('pool_size', None)
     _POOL.pop('max_overflow', None)
+    # 自动建库目录：安装包首次运行时 db/ 可能不存在（白名单打包只带源码），
+    # 否则 sqlite 报 "unable to open database file" → 注册/登录全 500。
+    # 用 SQLAlchemy 自己的解析器取路径，与 create_engine 的解释完全一致
+    # （urlparse 对 Windows 盘符会多出前导斜杠，不能用）。
+    _db_path = make_url(settings.database_url).database
+    if _db_path and _db_path != ':memory:':
+        Path(_db_path).parent.mkdir(parents=True, exist_ok=True)
 
 engine = create_engine(settings.database_url, **_POOL)
 
