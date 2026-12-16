@@ -34,7 +34,7 @@ MODELS_DIR = BACKEND / 'models'
 # 或用环境变量 NANXUN_MODEL_RELEASE 覆盖。
 GITHUB_RELEASE = os.environ.get(
     'NANXUN_MODEL_RELEASE',
-    'https://github.com/ikun-180cm/Nanxun/releases/download/v0.1.0',
+    'https://github.com/ikun-180cm/-Nanxun/releases/download/v0.1.0',
 )
 
 # id -> (目标目录, 体积估算MB, 是否核心)
