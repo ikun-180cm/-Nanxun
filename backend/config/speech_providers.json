@@ -1,0 +1,38 @@
+{
+  "_comment": "可选的语音服务清单。status=ready 表示已经接上。系统统一走云端；auto 固定解析为百炼云端。内置本地 VoxCPM 已移除，如需本地 TTS 请自行上传插件（MOD）对接 on_tts 钩子。hidden=true 的条目不进界面。",
+  "default": "auto",
+  "providers": [
+    {
+      "id": "auto",
+      "label": "自动 · 云端",
+      "vendor": "系统",
+      "kind": "auto",
+      "status": "ready",
+      "note": "统一走云端百炼；本地 TTS 由插件（MOD）自行接入"
+    },
+    {
+      "id": "dashscope-qwen-tts",
+      "label": "百炼 · Qwen-Audio-TTS",
+      "vendor": "阿里百炼",
+      "kind": "cloud-ws",
+      "status": "ready",
+      "note": "24kHz 输出，支持 [sad]/[happy] 等行内情绪标签，音色走声音复刻"
+    },
+    {
+      "id": "dashscope-cosyvoice",
+      "label": "百炼 · CosyVoice",
+      "vendor": "阿里百炼",
+      "kind": "cloud-ws",
+      "status": "ready",
+      "note": "同一套 WebSocket 协议，换 model 名即可；音色 ID 由前端一键克隆生成"
+    },
+    {
+      "id": "custom-tts",
+      "label": "自定义 · OpenAI 兼容 TTS",
+      "vendor": "你自己接的",
+      "kind": "custom-http",
+      "status": "ready",
+      "note": "填接口地址 / Key / 模型名 / 音色名即可；走 /audio/speech；硅基流动 CosyVoice2 可克隆音色"
+    }
+  ]
+}

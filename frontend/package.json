@@ -1,0 +1,82 @@
+{
+  "name": "hec-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Human Emotion Companion - desktop client (Electron shell)",
+  "main": "electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node ../offline-preview.cjs",
+    "preview": "vite preview",
+    "start": "electron .",
+    "dist": "npm run build && electron-builder --win --x64"
+  },
+  "dependencies": {
+    "vue": "^3.4.21",
+    "vue-router": "^4.3.0",
+    "pinia": "^2.1.7",
+    "lucide-vue-next": "^0.364.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.4",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "sass": "^1.72.0",
+    "vite": "^5.2.8"
+  },
+  "build": {
+    "appId": "com.hec.desktop",
+    "productName": "Nanxun",
+    "directories": {
+      "output": "dist-build"
+    },
+    "files": [
+      "electron/**",
+      "dist/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend",
+        "to": "backend",
+        "filter": [
+          "app/**",
+          "tools/setup_env.py",
+          "tools/prepare_build.py",
+          "tools/verify_app.py",
+          "tools/fetch_models.py",
+          "serve.py",
+          "requirements.txt",
+          "mod_sdk/**",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../python",
+        "to": "python",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/*.pyc"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "南熏集-安装版-${version}.${ext}"
+    },
+    "compression": "maximum",
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "createDesktopShortcut": true,
+      "include": "build/installer.nsh"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "id": "example-greeting",
+  "name": "示例 · 问候小插件",
+  "version": "0.1.0",
+  "description": "MOD SDK 的最小可运行示例：在提示词里加一句风格提醒。",
+  "author": "your-name",
+  "hooks": ["on_prompt"],
+  "timeout": 2
+}

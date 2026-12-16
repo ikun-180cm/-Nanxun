@@ -1,0 +1,151 @@
+/* ============================================================================
+ * 书桌主题（桌面落地预想图的实现）——独立覆盖层，不改原 book.css / paper.css。
+ * 回退：删除 main.js 中 import './desk-theme.css' 一行即可完全恢复原米白主题。
+ *
+ * 设计：胡桃木书桌铺满 .desk；画面左上画外单光源，暖光锥/光域落在书上，
+ * 其余压暗但暗部通透不发黑；书平放桌面（俯视透视 + 贴地接触阴影）。
+ * 所有效果用 background 多层渐变实现，不新增 DOM、不侵入 main 的 stage，
+ * 以免 printPage 克隆书页时把桌面背景带进翻页/入场动画。
+ * ========================================================================== */
+
+/* ---------- 1. 胡桃木书桌 + 画外光源 + 暗角（铺在最外层容器） ---------- */
+.desk{
+  position:relative;
+  background:
+    /* 暗角：远离左上光源处压暗，保留暖棕不发黑 */
+    radial-gradient(ellipse 92% 86% at 38% 32%, transparent 28%, #2b1a0f55 66%, #160d0680 100%),
+    /* 桌面主光域：椭圆暖光，中心偏左上（光源在画外左上） */
+    radial-gradient(ellipse 62% 58% at 32% 26%, #ffdca04d 0%, #ffc87a21 38%, transparent 72%),
+    /* 木纹：只用稀疏、不等距的宽纹，避免细密平铺的条纹感 */
+    repeating-linear-gradient(92deg, transparent 0 130px, #150b040a 130px 138px, transparent 138px 320px),
+    repeating-linear-gradient(88deg, transparent 0 74px, #ffffff05 74px 76px, transparent 76px 210px),
+    /* 胡桃木底色 */
+    radial-gradient(ellipse 120% 80% at 34% 30%, #6b4b34 0%, #4a3221 48%, #2b1d12 100%);
+}
+
+/* ---------- 2. 顶栏 / 底栏 / running：深色桌面上的暖白文字 ---------- */
+.mast,footer{
+  background:linear-gradient(180deg,#160d08cc,#160d0800);
+  border-color:#c8a87855;
+  color:#efe0c2;
+}
+footer{background:linear-gradient(0deg,#160d08cc,#160d0800)}
+.brand b,.tools,.tools button{color:#f0e3c8}
+.brand span{color:#b9a988}
+.brand small,.running,.catalogue,.platen,footer{color:#d0bd99}
+.running{border-bottom-color:#c8a87844;color:#d8c6a3}
+.status{border-right-color:#c8a87855}
+.dot,.status:before{background:#d8b877}
+.mast button:hover,footer button:hover{background:#d8b87722}
+
+/* ---------- 3. 封面文案区：暖白字 + 投影，压在木纹光域上仍清晰 ---------- */
+.coverstage .blurb{color:#f5ead2;text-shadow:0 2px 14px #000b,0 0 26px #0007}
+.coverstage .kicker{color:#e2c68f}
+.coverstage .kicker i{background:#e2c68f}
+.coverstage h1{color:#fff2d8}
+.coverstage h1 span{color:#fff2d8}
+.coverstage .italic{color:#e6d3a8}
+.coverstage .rule{background:#e2c68f}
+.coverstage .poem{color:#f3e6ca}
+.coverstage .muted,.coverstage .catalogue{color:#cdb994}
+
+/* ---------- 4. 封面书：平放桌面，接触阴影贴地、投影朝右下 ---------- */
+.coverstage .bookshadow{
+  background:radial-gradient(ellipse,#0a0604c4,transparent 70%);
+  filter:blur(18px);
+  transform:translate(14px,10px) rotate(-3deg);
+}
+.coverstage .hardback{
+  transform:perspective(90rem) rotateX(10deg) rotateY(3deg) rotateZ(-3deg);
+  box-shadow:inset .45rem 0 .4rem #07181999,inset .68rem 0 .1rem #72807a66,
+             .2rem .15rem #a9a08b,.36rem .25rem #ece2c7,.48rem .33rem #a69b80,
+             .65rem .43rem #243b38,
+             1.4rem 1.9rem 2.2rem #0009;   /* 贴地接触阴影 */
+}
+.display:hover .hardback:not(:disabled),.display:focus-within .hardback:not(:disabled),
+.hardback:hover,.hardback:active:not(:disabled){
+  transform:perspective(90rem) rotateX(7deg) rotateY(0deg) rotateZ(-1.5deg) translateY(-.2rem);
+}
+
+/* ---------- 5. 展开页：书平放 + 受光（近灯左页亮、右页渐暗） ---------- */
+/* 接触阴影：对开整本在桌面上的落地影 */
+.spread{
+  /* 书页整体压成暖米灰，和夜色桌面协调（原纯白在暗桌上像浮着的白纸） */
+  background:linear-gradient(90deg,#d9cdb3,#e8dfc9 3%,#e5dcc4 43%,#d5c9ae 48%,
+    #a89a80 49.85%,#b8ab90 50%,#ddd3bb 51.4%,#e8dfc9 56%,#e4d9bf 97%,#d0c3a5);
+  box-shadow:
+    0 .15rem #a99e85,0 .28rem #ddd0b6,0 .4rem #9c917b,0 .62rem #354843,
+    1.2rem 1.6rem 2.4rem #0009;            /* 贴地接触阴影，方向朝右下 */
+}
+/* 书页受光层：叠在两页之上，左页（靠左上光源）偏亮偏暖，右下渐暗。
+   pointer-events:none 保证不挡交互；不改变 leaf 的 DOM。 */
+.spread::after{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;border-radius:inherit;
+  background:
+    linear-gradient(132deg,#fff2cf52 0%,#fff0c52b 26%,transparent 52%),
+    linear-gradient(132deg,transparent 40%,#2e21121f 100%);
+}
+/* 压暗后仍需保证正文/表单对比度：加深墨色文字 */
+.spread .leaf{color:#22332f}
+.spread .writing h2,.spread .leaf h1{color:#1d302c}
+.spread input,.spread textarea,.spread select{background:#f3ecd9cc}
+
+/* 动画期间的重效果降级：printPage 克隆 .spread 时伪元素与复杂阴影会跟着进
+   翻页层/入场揭示层，多层叠加会造成翻页卡顿。只降阴影与受光伪元素，
+   书页背景必须与静态 spread 完全一致（含 48%~51% 的中缝渐变），
+   否则翻页时中间书脊会消失、翻完才突然出现。 */
+.paper-flight .spread::after,.entrance-under .spread::after{display:none}
+.paper-flight .spread,.entrance-under .spread{
+  box-shadow:none;
+  background:linear-gradient(90deg,#d9cdb3,#e8dfc9 3%,#e5dcc4 43%,#d5c9ae 48%,
+    #a89a80 49.85%,#b8ab90 50%,#ddd3bb 51.4%,#e8dfc9 56%,#e4d9bf 97%,#d0c3a5);
+}
+
+/* ---------- 6. 入场幕布 + 翻页纸底：同步成书桌色，消除动画中的米白大板 ---------- */
+/* 入场期间的幕布原本是不透明米白，深色桌面下会露出一大块白板；改成与桌面同源，
+   book 在桌上翻开、登录页从底下显现，接缝自然。 */
+.entrance-bg{
+  background:
+    radial-gradient(ellipse 92% 86% at 38% 32%, transparent 28%, #2b1a0f55 66%, #160d0680 100%),
+    radial-gradient(ellipse 62% 58% at 32% 26%, #ffdca04d 0%, #ffc87a21 38%, transparent 72%),
+    repeating-linear-gradient(92deg, transparent 0 130px, #150b040a 130px 138px, transparent 138px 320px),
+    repeating-linear-gradient(88deg, transparent 0 74px, #ffffff05 74px 76px, transparent 76px 210px),
+    radial-gradient(ellipse 120% 80% at 34% 30%, #6b4b34 0%, #4a3221 48%, #2b1d12 100%);
+}
+/* 翻页时 outgoing 纸片的底色：跟随暗米灰书页，避免深桌上闪出白底 */
+.paper-flight .outgoing-paper{background:#ded2b8}
+
+/* 硬壳背面（承载第一章简介）在 paper.css 里是接近白的 #faf5e8/#f6efde。
+   入场时它随硬壳翻转过来、退场时它一开始就正对读者——这就是「翻页瞬间书页变白、
+   等真实 spread 显示才变回米色」的根因。覆盖成与书页同源的暖米灰。 */
+.entrance-back{
+  background:linear-gradient(90deg,#d9cdb3,#e8dfc9 5%,#e5dcc4 95%,#cbbfa3);
+}
+/* 翻页卷边的受光渐变里 #fff9e9 那档近白，在暗桌上会闪白；压成米色高光。
+   curl-wash 的 stop 是内联 SVG 元素，可用 CSS 覆盖其 stop-color。 */
+.paper-curl stop:nth-child(3){stop-color:#e6d9bb}
+.paper-curl path{filter:drop-shadow(2px 1px 3px #352a2340)}
+
+/* ---------- 8b. 入场揭示层性能修复（Edge/GPU 路径） ----------
+   under(登录页克隆)与 back(简介)在硬壳翻过中线时做 opacity 0→1 显现，
+   内容是整页 DOM（表单/数据）。Edge 用 GPU 合成时，若这两层没提前提升为
+   合成层，opacity 首变会触发整层栅格化 → 实测 TURN 段 317ms 卡顿。
+   常驻 will-change:opacity 让浏览器提前栅格化，TURN 段大帧消失。 */
+.entrance-under,.entrance-back{will-change:opacity}
+
+/* ---------- 8. 入场投影性能修复：用独立阴影层替代逐帧 filter ---------- */
+/* 原来 .entrance-book 静态挂 drop-shadow，且翻壳时逐帧 animate filter:drop-shadow
+   （大模糊半径）——作用在含 SVG 星空的整本书上，每帧重新栅格化+高斯模糊，
+   实测入场最长帧 125ms。改为：容器去 filter，投影交给独立的 .entrance-shadow
+   层（只做 transform/opacity 动画，GPU 合成、不重绘内容）。速度不变。 */
+.entrance-book{filter:none}
+.entrance-shadow{
+  position:absolute;left:0;right:0;top:6%;bottom:-4%;z-index:0;
+  border-radius:.5rem;pointer-events:none;
+  background:radial-gradient(ellipse 70% 42% at 52% 78%,#0a0604aa 0%,#0a060455 45%,transparent 78%);
+  will-change:transform,opacity;
+}
+.entrance-book .hardcover-rigid{z-index:1}
+
+/* ---------- 7. 减少动效：保持静态主题即可，无需额外处理 ---------- */
+@media(prefers-reduced-motion:reduce){.desk{background-attachment:fixed}}

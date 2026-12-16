@@ -1,0 +1,67 @@
+:root {
+  /* 高级感色板 - 暖色米白调 (参考阿鱼呆极简风格) */
+  --bg-app: #F9F8F6;       /* 整体应用背景 */
+  --bg-sidebar: #F0EDE6;   /* 侧边栏稍深 */
+  --bg-card: #FFFFFF;      /* 卡片内容纯白 */
+  
+  --text-primary: #2C2A29; /* 主文本：深灰褐 */
+  --text-secondary: #7A7571; /* 次级文本：浅灰褐 */
+  --text-disabled: #B0ACA7;
+  
+  --border-light: #E8E4DF; /* 极细边框 */
+  --border-focus: #D1CCC5;
+  
+  --accent-color: #B48E75; /* 强调色：低饱和度焦糖/奶茶色 */
+  --accent-hover: #9E7A63;
+  --accent-light: #F4ECE7; /* 强调色的超淡底色 */
+  
+  --danger-color: #D66D60;
+  
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 8px 24px rgba(44, 42, 41, 0.05);
+  --shadow-float: 0 12px 32px rgba(180, 142, 117, 0.08);
+
+  --font-sans: "PingFang SC", "SF Pro Display", "Microsoft YaHei", sans-serif;
+  --titlebar-height: 40px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden; /* 防止整个页面滚动，交给局部容器滚动 */
+  user-select: none; /* 防止意外选中文本 */
+}
+
+/* 允许文本选中的通用类 */
+.selectable {
+  user-select: text;
+}
+
+/* 隐藏原生滚动条，但保留滚动功能 (Mac 风格) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-focus);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}

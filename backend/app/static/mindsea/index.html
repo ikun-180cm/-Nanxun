@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆海 · 小霜</title>
+<style>
+  :root {
+    color-scheme: dark;
+    /* 四层记忆配色：雾蓝 / 冰蓝 / 星紫 / 暖金——比原始饱和更克制，靠亮度分层 */
+    --t0: #6b86b8; --t1: #8fb8e8; --t2: #b9a8e8; --t3: #f5d9a0;
+    --ink: #dbe6ff; --mute: #7d8aa8; --faint: #4b5670;
+    --glass: rgba(11, 17, 32, .66); --edge: rgba(150, 185, 255, .16);
+    --accent: #f3c98a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #060b18; overflow: hidden; }
+  body { font: 13px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color: #cfd6e4; }
+  #sea { position: fixed; inset: 0; display: block; }
+  /* HUD：更通透的玻璃，细描边 + 内侧微光 */
+  .hud { position: fixed; z-index: 3; background: var(--glass); border: 1px solid var(--edge);
+         border-radius: 14px; backdrop-filter: blur(12px) saturate(120%);
+         box-shadow: 0 8px 30px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.04); }
+  #top { top: 18px; left: 18px; padding: 14px 18px; max-width: 390px; }
+  #top h1 { margin: 0 0 5px; font-size: 16px; font-weight: 600; letter-spacing: .18em; color: var(--ink); }
+  #top h1::before { content: '✦'; color: var(--accent); margin-right: .5em; font-size: .8em; vertical-align: 1px; }
+  #top .sub { color: var(--mute); font-size: 12px; line-height: 1.6; }
+  /* 统计：等宽数字，细分隔 */
+  #top .stats { margin-top: 10px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--mute);
+                font-variant-numeric: tabular-nums; letter-spacing: .03em; }
+  #top .stats b { color: var(--ink); font-weight: 600; font-size: 12.5px; }
+  /* 心绪 HUD：一枚随情绪变色的呼吸点 + 一行文案 */
+  #top .mood { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--edge);
+               font-size: 11.5px; color: #b6a98e; letter-spacing: .02em; display: flex; align-items: center; gap: .5em; }
+  #top .mood::before { content: ''; width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+                       background: var(--mood-c, var(--accent)); box-shadow: 0 0 8px var(--mood-c, var(--accent));
+                       animation: moodbreath 3.6s ease-in-out infinite; }
+  @keyframes moodbreath { 0%,100% { opacity: .5; transform: scale(.85) } 50% { opacity: 1; transform: scale(1.15) } }
+  #detail { right: 18px; bottom: 18px; width: 330px; padding: 14px 16px; display: none; pointer-events: none; }
+  #detail.on { display: block; animation: detailIn .28s ease-out; }
+  @keyframes detailIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+  #detail .k { color: var(--accent); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; }
+  #detail .text { margin: 7px 0 11px; color: var(--ink); font-size: 14.5px; line-height: 1.65; word-break: break-word; white-space: pre-wrap; }
+  #detail .row { display: flex; gap: 10px; flex-wrap: wrap; color: var(--mute); font-size: 11.5px;
+                 padding-top: 8px; border-top: 1px solid var(--edge); }
+  #detail .tags span { display: inline-block; margin: 0 6px 6px 0; padding: 1px 9px; border-radius: 999px;
+                       background: rgba(143, 184, 232, .13); color: #a9c6f0; font-size: 11px; border: 1px solid rgba(143,184,232,.18); }
+  /* 工具条：药丸按钮 + 独立的寻星输入（带放大镜与聚焦提示） */
+  #tools { left: 18px; bottom: 18px; padding: 7px; display: flex; gap: 5px; align-items: center; flex-wrap: wrap; max-width: calc(100vw - 36px); }
+  #tools button { background: rgba(143, 184, 232, .08); color: #b8c9ee; border: 1px solid rgba(143, 184, 232, .18);
+                  border-radius: 999px; padding: 5px 11px; font-size: 11.5px; cursor: pointer; letter-spacing: .03em;
+                  transition: background .18s, color .18s; }
+  #tools button:hover { background: rgba(143, 184, 232, .2); color: #fff; }
+  #tools button.on { background: rgba(143, 184, 232, .28); color: #fff; border-color: rgba(143,184,232,.4); }
+  #tools .seek { position: relative; width: 210px; padding: 6px 10px 6px 30px; font-size: 12px; color: var(--ink);
+                 background: rgba(6,11,24,.72) no-repeat 9px 50%;
+                 background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238fb8e8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");
+                 border: 1px solid rgba(143,184,232,.24); border-radius: 999px; outline: none; transition: border-color .2s, box-shadow .2s; }
+  #tools .seek::placeholder { color: #5c6a86; }
+  #tools .seek:focus { border-color: rgba(243,201,138,.6); box-shadow: 0 0 0 3px rgba(243,201,138,.1); }
+  #tools .seek.found { border-color: rgba(243,201,138,.75); box-shadow: 0 0 12px rgba(243,201,138,.25); }
+  #legend { top: 18px; right: 18px; padding: 13px 15px; width: 240px; }
+  #legend h2 { margin: 0 0 3px; font-size: 12px; font-weight: 600; letter-spacing: .18em; color: var(--ink); }
+  #legend .cap { margin: 0 0 8px; color: var(--mute); font-size: 11px; line-height: 1.5; }
+  #legend .layer { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; border-top: 1px solid var(--edge); }
+  #legend .layer:first-of-type { border-top: 0; }
+  #legend .dot { flex: 0 0 auto; width: 7px; height: 7px; border-radius: 50%; position: relative; top: -1px; box-shadow: 0 0 7px currentColor; }
+  #legend .layer b { flex: 0 0 auto; color: var(--ink); font-weight: 600; font-size: 11.5px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  #legend .layer span { color: #96a3bf; font-size: 11.5px; line-height: 1.45; }
+  #legend .layer em { font-style: normal; color: var(--faint); }
+  #legend .gloss { display: block; color: var(--mute); font-size: 10.5px; }
+  @media (max-width: 560px) {
+    #legend { width: 178px; padding: 9px 11px 10px; }
+    #legend h2 { font-size: 11px; letter-spacing: .1em; }
+    #legend .cap, #legend .gloss { display: none; }
+    #legend .layer { padding: 2px 0; gap: 6px; }
+    #legend .layer b, #legend .layer span { font-size: 11px; }
+  }
+  #hint { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); color: #4a5872; font-size: 11px;
+          z-index: 2; letter-spacing: .02em; white-space: nowrap; pointer-events: none; }
+  @media (max-width: 760px) { #hint { display: none; } }
+  #error { position: fixed; inset: 0; display: none; place-items: center; z-index: 5; color: #ff9a9a; font-size: 14px; }
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+
+<div class="hud" id="top">
+  <h1>记忆海</h1>
+  <div class="sub">每一件事都是一颗星。越亮越稳的是她记得牢的，缓缓下沉变暗的，是快要忘的。</div>
+  <div class="stats" id="stats"></div>
+  <div class="mood" id="mood">这片海最近的心情：平静</div>
+</div>
+
+<div class="hud" id="legend">
+  <h2>四层记忆</h2>
+  <p class="cap">离中心越近，越是想起来的东西</p>
+  <div class="layer"><i class="dot" style="background:var(--t0);color:var(--t0)"></i><b>t0</b><span>日常 <em>· 7 天</em><i class="gloss">刚说过的小事，很快淡去</i></span></div>
+  <div class="layer"><i class="dot" style="background:var(--t1);color:var(--t1)"></i><b>t1</b><span>事件 <em>· 30 天</em><i class="gloss">值得记住的那一次</i></span></div>
+  <div class="layer"><i class="dot" style="background:var(--t2);color:var(--t2)"></i><b>t2</b><span>长期 <em>· 180 天</em><i class="gloss">反复出现，慢慢成了她的一部分</i></span></div>
+  <div class="layer"><i class="dot" style="background:var(--t3);color:var(--t3)"></i><b>t3</b><span>核心 <em>· 不衰减</em><i class="gloss">身份、底线、长期关系</i></span></div>
+</div>
+
+<div class="hud" id="detail">
+  <div class="k" id="dKind">经历</div>
+  <div class="text" id="dText"></div>
+  <div class="row"><span id="dTime"></span><span id="dTopic"></span><span id="dSource"></span></div>
+  <div class="tags" id="dTags"></div>
+</div>
+
+<div class="hud" id="tools">
+  <button id="btnFocus" class="on" title="只把本轮检索命中的点连亮">高亮焦点</button>
+  <button id="btnLabels" class="on" title="显示/隐藏每个点旁边的经历文字">标签</button>
+  <button id="btnRecent" title="只看最近 300 个点">最近 300</button>
+  <button id="btnReset" title="回到初始视角">复位</button>
+  <input id="seekStar" class="seek" type="search" placeholder="找一句话… 回车飞过去" title="输入记得的片段，飞到最像的那颗星">
+</div>
+<div id="hint">滚轮拉近拉远 · 左键拖动旋转 · 右键拖动平移 · 点一颗星看原文</div>
+<div id="error"></div>
+
+<script>
+(() => {
+  const params = new URLSearchParams(location.search);
+  const canvas = document.getElementById('sea');
+  const ctx = canvas.getContext('2d');
+  const elStats = document.getElementById('stats');
+  const elError = document.getElementById('error');
+  const detail = document.getElementById('detail');
+
+  const KIND_LABEL = { event: '经历', feeling: '心情', fact: '事实', plan: '约定', conclusion: '结论' };
+  // 四层记忆色（与 CSS token 同源）：雾蓝 / 冰蓝 / 星紫 / 暖金。
+  const TIER_COLOR = {
+    T0: [107, 134, 184], T1: [143, 184, 232], T2: [185, 168, 232], T3: [245, 217, 160],
+  };
+  const KIND_COLOR = {
+    event: [143, 184, 232], feeling: [232, 160, 205], fact: [130, 214, 190],
+    plan: [245, 210, 150], conclusion: [185, 168, 232],
+  };
+  const DIARY_COLOR = [245, 205, 130];
+  // 心绪天气：主导情绪 → 星尘 / 连线 / 薄雾三层色调 + HUD 呼吸点色。
+  // fog 用于背景那层极淡的星云光斑，随情绪换色，让整片海有"天气"。
+  const MOOD_TINT = {
+    warm:   { dust: [246, 206, 150], line: [214, 188, 150], fog: [150, 96, 58],  label: '暖',  hud: '#f3c98a' },
+    gloomy: { dust: [116, 142, 214], line: [140, 160, 215], fog: [48, 68, 130],  label: '有点低沉', hud: '#7c92d8' },
+    calm:   { dust: [150, 184, 245], line: [168, 196, 228], fog: [36, 74, 120],  label: '平静', hud: '#8fb8e8' },
+  };
+
+  let moodTint = MOOD_TINT.calm;
+  let moodLabel = '';
+  let pulses = [];   // 命中脉冲：{ ids, born }，光弧从中心射向这些星
+  let flyTo = null;  // 寻星：{ targetId, t0, from }，镜头缓动到目标星
+  let lockRing = null;  // 寻星落定后的锁定环 { id, born }
+
+  let scene = null;
+  let points = [];
+  let edges = [];
+  let focus = new Set();
+  const FOCAL = 1100;
+  const CAM_DEFAULT = { yaw: 0.45, pitch: -0.30, dist: 1200, panX: 0, panY: 0 };
+  let cam = { ...CAM_DEFAULT };
+  let lastPos = new Map();
+  let dragging = null;
+  let dragMoved = false;
+  let hovered = null;
+  let selected = null;
+  let onlyFocus = false;
+  let showLabels = true;
+  let lastFetch = 0;
+
+  const hash = (str) => {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  };
+  const rand = (str) => (hash(str) % 100000) / 100000;
+
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(innerWidth * dpr);
+    canvas.height = Math.floor(innerHeight * dpr);
+    canvas.style.width = innerWidth + 'px';
+    canvas.style.height = innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function layout(list) {
+    // 三维：每个簇占球面上的一个方向，簇内点在各自的小球壳里散开，靠 z 拉开前后。
+    const clusterOf = (point) => point.cluster || (point.topic === 'misc' ? '日常琐事' : point.topic);
+    const topics = [...new Set(list.map(clusterOf))];
+    const centers = new Map();
+    const total = Math.max(1, topics.length);
+    topics.forEach((topic, index) => {
+      // 斐波那契球面：簇与簇之间在三维里均匀铺开
+      const y = total === 1 ? 0 : 1 - (index / (total - 1)) * 2;
+      const ring = Math.sqrt(Math.max(0, 1 - y * y));
+      const phi = index * Math.PI * (3 - Math.sqrt(5)) + rand(topic) * 0.6;
+      const radius = 230 + rand(topic + 'r') * 190;
+      centers.set(topic, {
+        x: Math.cos(phi) * ring * radius,
+        y: y * radius * 0.82,
+        z: Math.sin(phi) * ring * radius,
+      });
+    });
+    list.forEach((point) => {
+      const cluster = clusterOf(point);
+      const center = centers.get(cluster) || { x: 0, y: 0, z: 0 };
+      const a = rand(point.id + 'a') * Math.PI * 2;
+      const b = Math.acos(2 * rand(point.id + 'b') - 1);
+      const rr = 16 + Math.pow(rand(point.id + 'r'), 0.65) * 120;
+      point.x = center.x + Math.sin(b) * Math.cos(a) * rr;
+      point.y = center.y + Math.cos(b) * rr * 0.72;
+      point.z = center.z + Math.sin(b) * Math.sin(a) * rr;
+      point.phase = rand(point.id + 'p') * Math.PI * 2;
+      point.radius = 1.1 + Math.min(2.4, point.weight * 0.55);
+    });
+  }
+
+  function ingest(data) {
+    scene = data;
+    const m = data.mood || {};
+    moodTint = MOOD_TINT[m.tone] || MOOD_TINT.calm;
+    moodLabel = m.label || '';
+    const elMood = document.getElementById('mood');
+    if (elMood) {
+      elMood.textContent = moodLabel
+        ? `这片海最近的心情：${moodLabel}（${moodTint.label}色）`
+        : '这片海最近的心情：平静';
+      elMood.style.setProperty('--mood-c', moodTint.hud);  // HUD 呼吸点随情绪换色
+    }
+    points = (data.points || []).map((p) => ({
+      ...p,
+      // 四层色优先决定星色，让 t0→t3 在星海里一眼分层；情绪只做整体染色。
+      tierColor: TIER_COLOR[String(p.slot || 'T1').toUpperCase()] || TIER_COLOR.T1,
+    }));
+    layout(points);
+    focus = new Set(data.focusIds || []);
+    const byId = new Map(points.map((p) => [p.id, p]));
+    edges = (data.edges || []).filter((e) => byId.has(e.a) && byId.has(e.b));
+    const s = data.stats || {};
+    const span = s.span ? Math.max(1, Math.round((s.span.to - s.span.from) / 86400000)) : 0;
+    elStats.innerHTML = [
+      `点 <b>${s.total || 0}</b>`, `线 <b>${s.edges || edges.length}</b>`,
+      `跨度 <b>${span}</b> 天`, `焦点 <b>${s.focusCount || 0}</b>`,
+    ].join('<span style="color:#2a3245"> | </span>');
+  }
+
+  // ==== 情感陪伴系统接入层：把 /api/memory/graph 的节点/边转成记忆海要的 scene ====
+  function adapterToken() {
+    try {
+      for (const key of ['token', 'hec_token', 'access_token']) {
+        const v = localStorage.getItem(key);
+        if (v) return v.replace(/^"|"$/g, '');
+      }
+      const raw = localStorage.getItem('hec_auth') || localStorage.getItem('user_info');
+      if (raw) { const o = JSON.parse(raw); return o.token || o.accessToken || ''; }
+    } catch (e) { /* ignore */ }
+    return '';
+  }
+  const KIND_MAP = { event: 'event', theme: 'conclusion', conclusion: 'conclusion',
+                     fact: 'fact', preference: 'feeling', emotion: 'feeling' };
+  function toScene(g) {
+    // 后端节点给的是 ingest_at / event_time，没有 created_at / last_hit_at。
+    // 之前读错字段导致全部 fallback 到 now，起点=终点，跨度恒为 0。
+    const pts = (g.nodes || []).map((n) => {
+      const stamp = n.ingest_at || n.event_time || n.created_at || n.last_hit_at || '';
+      const t = Date.parse(String(stamp).replace(' ', 'T')) || Date.now();
+      const w = Math.max(0.35, Math.min(1.6, Number(n.importance || n.strength || 1)));
+      const slot = String(n.slot || n.slot_key || 'T1').toUpperCase();
+      const hits = Number(n.hit_count) || 0;
+      const age = Math.max(0, Number(n.age_days) || (Date.now() - t) / 86400000);
+      // 时间潮汐：τ 按层级（T3 不衰减），R=exp(-age/τ)，命中数给一点回血。
+      // retention 越高越亮越稳；越低越暗、脉动越慢、越往下沉。
+      const tau = { T0: 10, T1: 43, T2: 180, T3: 100000 }[slot] || 43;
+      const decay = Math.exp(-age / tau);
+      const retention = Math.min(1, decay * (1 + Math.min(0.8, hits * 0.12)));
+      return {
+        id: String(n.id), t,
+        kind: KIND_MAP[n.kind] || 'event',
+        topic: slot.toLowerCase(),
+        slot, hits, age, retention,
+        // display 是人物第一人称视角版（我=人物，她/他=用户），优先用它
+        text: (n.display || n.value || n.gist || n.label || '').slice(0, 120),
+        weight: w,
+      };
+    });
+    const ids = new Set(pts.map((p) => p.id));
+    const eds = [];
+    const seen = new Set();
+    for (const e of (g.edges || [])) {
+      const a = String(e.source), b = String(e.target);
+      if (!ids.has(a) || !ids.has(b) || a === b) continue;
+      const k = a < b ? a + '|' + b : b + '|' + a;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      eds.push({ a, b, score: 0.5 });
+    }
+    for (const l of (g.links || [])) {
+      const a = String(l[0]), b = String(l[1]);
+      if (!ids.has(a) || !ids.has(b) || a === b) continue;
+      const k = a < b ? a + '|' + b : b + '|' + a;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      eds.push({ a, b, score: Math.max(0.2, Math.min(1, Number(l[2]) || 0.5)) });
+    }
+    const from = pts.length ? Math.min(...pts.map((p) => p.t)) : Date.now();
+    const to = pts.length ? Math.max(...pts.map((p) => p.t)) : Date.now();
+    // 焦点 = 真正被检索命中或注入过对话的记忆（hit_count / injected_count > 0）。
+    // 后端节点带了这两个字段，之前适配层没用，导致焦点恒为 0、按钮形同虚设。
+    const focusIds = (g.nodes || [])
+      .filter((n) => (Number(n.hit_count) || 0) > 0 || (Number(n.injected_count) || 0) > 0)
+      .map((n) => String(n.id));
+    return {
+      ok: true, points: pts, edges: eds, focusIds, mood: g.mood || {},
+      // span 必须是嵌套对象：ingest() 读的是 s.span.to - s.span.from。
+      stats: { total: pts.length, edges: eds.length, from, to,
+               span: { from, to }, focusCount: focusIds.length },
+    };
+  }
+
+  async function load(rebuild) {
+    try {
+      const pid = new URLSearchParams(location.search).get('persona_id') || '';
+      if (!pid) throw new Error('缺少 persona_id');
+      const headers = {};
+      const tk = adapterToken();
+      if (tk) headers.Authorization = 'Bearer ' + tk;
+      const res = await fetch(`/api/memory/graph?persona_id=${pid}&include_archived=false`,
+                              { headers });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const raw = await res.json();
+      const data = toScene(raw);
+      ingest(data);
+      lastFetch = Date.now();
+      elError.style.display = 'none';
+    } catch (error) {
+      elError.textContent = `读不到场景：${error.message}（请确认服务已在运行）`;
+      elError.style.display = 'grid';
+    }
+  }
+
+  // 命中脉冲：对话里想起的记忆 id 通过 localStorage 传进来（跨 iframe）。
+  function firePulse(raw) {
+    try {
+      const d = JSON.parse(raw || '{}');
+      const ids = (d.ids || []).map(String);
+      if (!ids.length || Date.now() - (d.at || 0) > 30000) return;  // 30 秒内才算新鲜
+      pulses.push({ ids, born: performance.now() });
+      if (pulses.length > 3) pulses.shift();
+    } catch { /* 忽略坏数据 */ }
+  }
+  try {
+    const seed = localStorage.getItem('hec.pulse');
+    if (seed) firePulse(seed);
+  } catch { /* 隐私模式忽略 */ }
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'hec.pulse' && e.newValue) firePulse(e.newValue);
+  });
+
+  function visiblePoints() {
+    if (onlyFocus && focus.size) return points.filter((p) => focus.has(p.id) || true);
+    return points;
+  }
+
+  // 三维投影：先绕 Y 轴转（yaw）、再绕 X 轴转（pitch），最后透视除法。
+  function project(point, t) {
+    const drift = onlyFocus ? 0 : 1;
+    // 时间潮汐：retention 越低（快被忘掉），星越往下沉、飘得越像要散掉。
+    const r = point.retention == null ? 1 : point.retention;
+    const sink = (1 - r) * 55;
+    const wx = point.x + cam.panX + Math.sin(t / 3200 + point.phase) * 7 * drift;
+    const wy = point.y + cam.panY + sink + Math.cos(t / 4100 + point.phase) * 5 * drift;
+    const wz = point.z + Math.sin(t / 2700 + point.phase * 1.3) * 7 * drift;
+    const cy = Math.cos(cam.yaw);
+    const sy = Math.sin(cam.yaw);
+    const cp = Math.cos(cam.pitch);
+    const sp = Math.sin(cam.pitch);
+    const x1 = wx * cy - wz * sy;
+    const z1 = wx * sy + wz * cy;
+    const y1 = wy * cp - z1 * sp;
+    const z2 = wy * sp + z1 * cp;
+    const depth = cam.dist + z2;
+    const f = FOCAL / Math.max(140, depth);
+    return {
+      x: innerWidth / 2 + x1 * f,
+      y: innerHeight / 2 + y1 * f,
+      f,
+      depth,
+    };
+  }
+
+  function frame(t) {
+    // 寻星镜头缓动：把目标星移到画面中心，平滑插值 pan/dist。
+    if (flyTo) {
+      const target = points.find((p) => p.id === flyTo.targetId);
+      if (!target || flyTo.t0 == null) flyTo = null;
+      else {
+        const k = Math.min(1, (t - flyTo.t0) / flyTo.dur);
+        const e = 1 - Math.pow(1 - k, 3);   // easeOutCubic：位置缓动
+        cam.panX = flyTo.from.panX + (flyTo.to.panX - flyTo.from.panX) * e;
+        cam.panY = flyTo.from.panY + (flyTo.to.panY - flyTo.from.panY) * e;
+        // 景深：中段 sin 起伏把镜头先拉远再推近，运镜更有"飞过去"的感觉
+        const distBase = flyTo.from.dist + (flyTo.to.dist - flyTo.from.dist) * e;
+        cam.dist = distBase + Math.sin(Math.PI * k) * flyTo.zoomOut;
+        if (k >= 1) {
+          cam.dist = flyTo.to.dist;
+          flyTo = null;
+          selected = target.id;
+          showDetail(target);
+          lockRing = { id: target.id, born: t };   // 命中锁定环
+          const el = document.getElementById('seekStar');
+          if (el) { el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 1600); }
+        }
+      }
+    }
+    // 命中锁定环：寻星落定后目标星外两圈缓缓收拢的瞄准环（用上一帧位置，差一帧无感）
+    if (lockRing) {
+      const age = (t - lockRing.born) / 1600;
+      if (age > 1) lockRing = null;
+      else {
+        const p = lastPos.get(lockRing.id);
+        if (p) {
+          ctx.strokeStyle = `rgba(243,201,138,${(1 - age) * .8})`;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 30 - age * 14, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+    }
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    // 深空底：随情绪换色的极暗渐变（上深下浅，像海底的光）
+    const bg = ctx.createLinearGradient(0, 0, 0, innerHeight);
+    bg.addColorStop(0, '#050914');
+    bg.addColorStop(.6, `rgba(${Math.round(6 + moodTint.fog[0] * .06)},${Math.round(11 + moodTint.fog[1] * .06)},${Math.round(24 + moodTint.fog[2] * .06)},1)`);
+    bg.addColorStop(1, '#070d1c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, innerWidth, innerHeight);
+    // 心绪薄雾：几团缓慢漂移的星云光斑，随情绪换色（天气质感）
+    ctx.save();
+    const [fr, fg, fb] = moodTint.fog;
+    for (let i = 0; i < 3; i += 1) {
+      const bx = innerWidth * (.22 + i * .29) + Math.sin(t / (9000 + i * 2000) + i) * 90;
+      const by = innerHeight * (.3 + (i % 2) * .34) + Math.cos(t / (11000 + i * 1500) + i) * 60;
+      const br = Math.max(innerWidth, innerHeight) * (.32 + i * .05);
+      const fog = ctx.createRadialGradient(bx, by, 0, bx, by, br);
+      fog.addColorStop(0, `rgba(${fr},${fg},${fb},.11)`);
+      fog.addColorStop(1, `rgba(${fr},${fg},${fb},0)`);
+      ctx.fillStyle = fog;
+      ctx.fillRect(0, 0, innerWidth, innerHeight);
+    }
+    // 背景星尘：情绪色，细密闪烁
+    for (let i = 0; i < 170; i += 1) {
+      const x = (hash('bg' + i) % 1000) / 1000 * innerWidth;
+      const y = (hash('bgy' + i) % 1000) / 1000 * innerHeight;
+      const a = .05 + ((Math.sin(t / 2600 + i) + 1) / 2) * .13;
+      const [dr, dg, db] = moodTint.dust;
+      ctx.fillStyle = `rgba(${dr},${dg},${db},${a})`;
+      const sz = i % 17 === 0 ? 2 : 1;   // 偶尔一颗稍亮，避免均匀网点感
+      ctx.fillRect(x, y, sz, sz);
+    }
+    ctx.restore();
+
+    const list = visiblePoints();
+    const pos = new Map();
+    for (const point of list) pos.set(point.id, project(point, t));
+    lastPos = pos;
+
+    // 远 → 近 排序，后画的压住先画的，才有纵深遮挡感
+    const order = list.slice().sort((a, b) => pos.get(b.id).depth - pos.get(a.id).depth);
+    const idx = new Set(list.map((p) => p.id));
+
+    // 线
+    ctx.lineWidth = 1;
+    for (const edge of edges) {
+      if (!idx.has(edge.a) || !idx.has(edge.b)) continue;
+      if (onlyFocus && !(focus.has(edge.a) && focus.has(edge.b))) continue;
+      const a = pos.get(edge.a);
+      const b = pos.get(edge.b);
+      const near = (a.f + b.f) * 0.5;
+      const alpha = Math.min(0.5, (0.03 + edge.score * 0.18) * near * 1.7);
+      const [lr, lg, lb] = moodTint.line;
+      ctx.strokeStyle = edge.kind === 'topic'
+        ? `rgba(${lr},${lg},${lb},${alpha})`
+        : `rgba(${lr},${lg},${lb},${alpha * 0.8})`;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // 簇名：每个 cluster 取成员投影重心打一个淡标签
+    const groups = new Map();
+    for (const point of list) {
+      const key = point.cluster || point.topic || 'misc';
+      const p = pos.get(point.id);
+      const acc = groups.get(key) || { x: 0, y: 0, n: 0, near: 0 };
+      acc.x += p.x; acc.y += p.y; acc.n += 1; acc.near = Math.max(acc.near, p.f);
+      groups.set(key, acc);
+    }
+    ctx.font = '600 13px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'center';
+    for (const [key, acc] of groups) {
+      if (acc.n < 6) continue;
+      ctx.globalAlpha = (onlyFocus ? 0.12 : 0.5) * Math.min(1, acc.near * 1.5);
+      ctx.fillStyle = '#a9c0e6';
+      ctx.fillText(`${key} ${acc.n}`, acc.x / acc.n, acc.y / acc.n);
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+
+    // 点：远小近大、远淡近亮；时间潮汐把 retention 画成亮度 / 雾化 / 下坠尾迹 / 呼吸
+    for (const point of order) {
+      const p = pos.get(point.id);
+      const isFocus = focus.has(point.id);
+      const isSel = selected === point.id;
+      const isHover = hovered === point.id;
+      const [r, g, b] = point.diary ? DIARY_COLOR : (point.tierColor || KIND_COLOR[point.kind] || KIND_COLOR.event);
+      const dim = onlyFocus && !isFocus;
+      const ret = point.retention == null ? 1 : point.retention;
+      const tide = 0.38 + ret * 0.62;                        // 亮度：快忘的暗
+      const fogMix = (1 - ret) * 0.55;                       // 雾化：快忘的向灰蓝靠拢、降饱和
+      const fr = Math.round(r * (1 - fogMix) + 110 * fogMix);
+      const fg = Math.round(g * (1 - fogMix) + 125 * fogMix);
+      const fb = Math.round(b * (1 - fogMix) + 150 * fogMix);
+      // 呼吸：记得牢的慢而稳、幅度小；快忘的快而弱、像在飘散
+      const breathe = 0.5 + 0.5 * Math.sin(t / (1500 + ret * 1600 + (point.hits || 0) * 180) + point.phase);
+      const breathAmp = 0.08 + ret * 0.12;
+      const base = Math.max(0.8, point.radius * (isFocus ? 1.9 : 1) * p.f * 1.75 * (0.7 + ret * 0.3));
+      ctx.globalAlpha = dim ? 0.08 : Math.min(1, (0.16 + p.f * 0.9) * tide * (1 - breathAmp + breathe * breathAmp));
+
+      // 下坠尾迹：retention 越低，向下拖出的雾化尾越长（"要忘的事在下沉"）
+      if (ret < 0.5 && !dim) {
+        const tail = (0.5 - ret) * 26 * Math.max(.5, p.f);
+        const trail = ctx.createLinearGradient(p.x, p.y, p.x, p.y + tail);
+        trail.addColorStop(0, `rgba(${fr},${fg},${fb},.32)`);
+        trail.addColorStop(1, `rgba(${fr},${fg},${fb},0)`);
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = Math.max(.8, base * .9);
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - 1.5, p.y + tail);
+        ctx.stroke();
+      }
+
+      if (isFocus || isHover || isSel) {
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, base * 7);
+        glow.addColorStop(0, `rgba(${r},${g},${b},${isSel ? 0.6 : 0.38})`);
+        glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, base * 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${r},${g},${b},${0.45 + 0.3 * Math.sin(t / 600)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, base * 3.2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = `rgba(${fr},${fg},${fb},${isFocus ? 1 : 0.85})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.8, base), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 命中脉冲：从画面中心射一道贝塞尔光弧到刚被想起的星，命中处泛起多层涟漪。
+    // 连续命中时按序错峰（每颗晚 90ms 出发），形成"接连想起"的节奏。
+    const cx = innerWidth / 2, cy = innerHeight / 2;
+    const PULSE_LIFE = 2600;
+    pulses = pulses.filter((pu) => t - pu.born < PULSE_LIFE + pu.ids.length * 90);
+    for (const pu of pulses) {
+      pu.ids.forEach((mid, idx) => {
+        const delay = idx * 90;                       // 错峰
+        const local = (t - pu.born - delay) / PULSE_LIFE;
+        if (local < 0 || local > 1) return;
+        const p = pos.get(mid);
+        if (!p) return;
+        const reach = Math.min(1, local * 1.7);       // 光弧头部的推进进度
+        const fade = 1 - local;
+        // 贝塞尔控制点：垂直于中心→目标的方向偏移，让光走一道弧线而非直线
+        const dx = p.x - cx, dy = p.y - cy;
+        const bend = Math.max(28, Math.min(150, Math.hypot(dx, dy) * .18)) * (idx % 2 ? 1 : -1);
+        const qx = cx + dx * .5 - dy / (Math.hypot(dx, dy) || 1) * bend;
+        const qy = cy + dy * .5 + dx / (Math.hypot(dx, dy) || 1) * bend;
+        const bez = (u) => ({
+          x: (1 - u) * (1 - u) * cx + 2 * (1 - u) * u * qx + u * u * p.x,
+          y: (1 - u) * (1 - u) * cy + 2 * (1 - u) * u * qy + u * u * p.y,
+        });
+        // 整条弧先以极淡底色勾出轨迹，再画推进中的亮段
+        ctx.strokeStyle = `rgba(243,201,138,${fade * .16})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.quadraticCurveTo(qx, qy, p.x, p.y); ctx.stroke();
+        const steps = 14;
+        ctx.strokeStyle = `rgba(255,216,150,${fade * .8})`;
+        ctx.lineWidth = 1.8;
+        ctx.shadowColor = 'rgba(255,200,120,.8)'; ctx.shadowBlur = 10;
+        ctx.beginPath();
+        for (let s = 0; s <= steps * reach; s += 1) {
+          const pt = bez(Math.min(reach, s / steps));
+          if (s === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        // 命中涟漪：到达后两圈错开的波纹 + 星点短促高亮
+        if (local > .45) {
+          const wave = (local - .45) / .55;
+          for (let ring = 0; ring < 2; ring += 1) {
+            const w = Math.max(0, wave - ring * .18);
+            if (w <= 0 || w > 1) continue;
+            ctx.strokeStyle = `rgba(255,216,150,${(1 - w) * (ring ? .4 : .7)})`;
+            ctx.lineWidth = ring ? 1 : 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5 + w * (ring ? 40 : 26), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          const flare = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 22);
+          flare.addColorStop(0, `rgba(255,230,180,${(1 - wave) * .9})`);
+          flare.addColorStop(1, 'rgba(255,230,180,0)');
+          ctx.fillStyle = flare;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    }
+
+    // 每个点旁边标一句它是什么
+    drawPointLabels(list, pos, t);
+
+    // 悬停文字
+    if (hovered) {
+      const point = list.find((p) => p.id === hovered);
+      if (point) {
+        const p = pos.get(point.id);
+        const label = point.text.length > 24 ? point.text.slice(0, 24) + '…' : point.text;
+        ctx.font = '12px "Microsoft YaHei", sans-serif';
+        const width = ctx.measureText(label).width + 14;
+        ctx.fillStyle = 'rgba(8,11,20,.88)';
+        ctx.strokeStyle = 'rgba(120,160,255,.28)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(p.x + 10, p.y - 22, width, 22, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#dfe8ff';
+        ctx.fillText(label, p.x + 17, p.y - 7);
+      }
+    }
+
+    if (Date.now() - lastFetch > 60000) load(false);
+    requestAnimationFrame(frame);
+  }
+
+  // 每个点旁边标一句它是什么：按权重挑、按屏幕格子避让，缩放越大标得越多。
+  function drawPointLabels(list, pos, t) {
+    if (!showLabels) return;
+    const budget = Math.max(24, Math.min(280, Math.round(72 * (CAM_DEFAULT.dist / cam.dist))));
+    const rank = (p) => (focus.has(p.id) ? 4 : 0) + (p.id === selected ? 4 : 0) + (p.id === hovered ? 4 : 0) + (Number(p.weight) || 0);
+    const candidates = list
+      .filter((point) => {
+        if (!point.text || point.text.length < 2) return false;
+        const p = pos.get(point.id);
+        if (!p || p.f < 0.55) return false;   // 太远的点不标，留给近景
+        if (onlyFocus && focus.size) return focus.has(point.id) || point.id === hovered || point.id === selected;
+        return true;
+      })
+      .sort((a, b) => rank(b) - rank(a))
+      .slice(0, budget);
+
+    const occupied = new Set();
+    ctx.font = '11px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    for (const point of candidates) {
+      const p = pos.get(point.id);
+      if (!p) continue;
+      const label = point.text.length > 14 ? `${point.text.slice(0, 14)}…` : point.text;
+      const w = ctx.measureText(label).width;
+      const x = Math.round(p.x + 7);
+      const y = Math.round(p.y - 5);
+      if (x + w > innerWidth - 4 || x < -2) continue;
+      const cell = `${Math.floor(x / 104)}:${Math.floor(y / 14)}`;
+      if (occupied.has(cell)) continue;
+      occupied.add(cell);
+      const hot = point.id === hovered || point.id === selected || focus.has(point.id);
+      ctx.globalAlpha = hot ? 0.95 : 0.42;
+      ctx.fillStyle = hot ? '#e6efff' : '#93a3c4';
+      ctx.fillText(label, x, y);
+      if (hot) {
+        ctx.globalAlpha = 0.4;
+        ctx.fillStyle = '#78aaff';
+        ctx.fillRect(x - 3, y - 9, 1.2, 11);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function pick(mx, my) {
+    const now = performance.now();
+    let best = null;
+    let bestDist = 16;
+    for (const point of points) {
+      const p = lastPos.get(point.id) || project(point, now);
+      const dist = Math.hypot(p.x - mx, p.y - my);
+      if (dist < bestDist) { bestDist = dist; best = point; }
+    }
+    return best;
+  }
+
+  function showDetail(point) {
+    if (!point) { detail.classList.remove('on'); return; }
+    detail.classList.add('on');
+    document.getElementById('dKind').textContent = point.diary ? `她的日记 · ${point.diary.date}` : (KIND_LABEL[point.kind] || point.kind);
+    document.getElementById('dText').textContent = point.full || point.text;
+    const when = new Date(point.t);
+    document.getElementById('dTime').textContent = `${when.getMonth() + 1}/${when.getDate()} ${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+    document.getElementById('dTopic').textContent = `主题 ${point.cluster || point.topic}`;
+    document.getElementById('dSource').textContent = point.source?.type === 'diary' ? '来自她自己写的日记' : (point.source?.type === 'longterm' ? '来自长期记忆' : '来自真实消息');
+    document.getElementById('dTags').innerHTML = (point.keywords || []).map((k) => `<span>${k}</span>`).join('');
+  }
+
+  // 左键拖动 = 转整片海（三维），右键拖动 = 平移，滚轮 = 拉近拉远。
+  window.addEventListener('mousedown', (event) => {
+    if (event.button !== 0 && event.button !== 2) return;
+    if (event.target.closest && event.target.closest('button, a, input, textarea')) return;
+    event.preventDefault();
+    dragging = {
+      x: event.clientX,
+      y: event.clientY,
+      mode: event.button === 2 ? 'pan' : 'orbit',
+      yaw: cam.yaw,
+      pitch: cam.pitch,
+      panX: cam.panX,
+      panY: cam.panY,
+    };
+    dragMoved = false;
+    canvas.style.cursor = 'grabbing';
+  });
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = null;
+    canvas.style.cursor = 'grab';
+  });
+  window.addEventListener('mousemove', (event) => {
+    if (dragging) {
+      const dx = event.clientX - dragging.x;
+      const dy = event.clientY - dragging.y;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      if (dragging.mode === 'orbit') {
+        cam.yaw = dragging.yaw + dx * 0.006;
+        cam.pitch = Math.max(-1.35, Math.min(1.35, dragging.pitch - dy * 0.006));
+      } else {
+        const k = cam.dist / FOCAL;
+        cam.panX = dragging.panX - dx * k;
+        cam.panY = dragging.panY - dy * k;
+      }
+      return;
+    }
+    if (event.target !== canvas) { hovered = null; return; }
+    const hit = pick(event.clientX, event.clientY);
+    hovered = hit ? hit.id : null;
+    canvas.style.cursor = hit ? 'pointer' : 'grab';
+  });
+  canvas.addEventListener('click', (event) => {
+    if (dragMoved) { dragMoved = false; return; }
+    const hit = pick(event.clientX, event.clientY);
+    selected = hit ? hit.id : null;
+    showDetail(hit);
+  });
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const factor = event.deltaY > 0 ? 1.08 : 0.92;
+    cam.dist = Math.min(3200, Math.max(380, cam.dist * factor));
+  }, { passive: false });
+
+  document.getElementById('btnFocus').addEventListener('click', (event) => {
+    onlyFocus = !onlyFocus;
+    event.currentTarget.classList.toggle('on', onlyFocus);
+  });
+  document.getElementById('btnLabels').addEventListener('click', (event) => {
+    showLabels = !showLabels;
+    event.currentTarget.classList.toggle('on', showLabels);
+  });
+  document.getElementById('btnRecent').addEventListener('click', (event) => {
+    const on = !event.currentTarget.classList.contains('on');
+    event.currentTarget.classList.toggle('on', on);
+    if (on && points.length > 300) {
+      points = points.slice(-300);
+      layout(points);
+      const ids = new Set(points.map((p) => p.id));
+      edges = edges.filter((e) => ids.has(e.a) && ids.has(e.b));
+    } else if (on === false) {
+      load(false);
+    }
+  });
+  document.getElementById('btnReset').addEventListener('click', () => { cam = { ...CAM_DEFAULT }; });
+
+  // 寻星：本地按字符 bigram 重合度找最像的一颗，零后端依赖、离线可用。
+  function bigrams(s) {
+    const t = String(s || '').replace(/\s+/g, '');
+    const g = new Set();
+    for (let i = 0; i < t.length - 1; i += 1) g.add(t.slice(i, i + 2));
+    return g;
+  }
+  function flyToPoint(best) {
+    if (!best) return;
+    // 投影出目标当前位置，算需要平移多少才能把它挪到画面中心。
+    const pp = project(best, performance.now());
+    const k = cam.dist / FOCAL;
+    flyTo = {
+      targetId: best.id,
+      t0: performance.now(), dur: 900,
+      from: { panX: cam.panX, panY: cam.panY, dist: cam.dist },
+      to: {
+        panX: cam.panX - (pp.x - innerWidth / 2) * k,
+        panY: cam.panY - (pp.y - innerHeight / 2) * k,
+        dist: Math.min(cam.dist, 620),
+      },
+      // 景深：飞行中段先稍稍拉远（看清整片海的移动），再逼近目标
+      zoomOut: Math.min(180, cam.dist * .14),
+    };
+    onlyFocus = false;
+    const btn = document.getElementById('btnFocus');
+    if (btn) { btn.classList.remove('on'); }
+  }
+  function seekByLex(query) {
+    const q = bigrams(query);
+    if (!q.size || !points.length) return false;
+    let best = null, bestScore = 0;
+    for (const p of points) {
+      const pg = bigrams(p.text);
+      if (!pg.size) continue;
+      let inter = 0;
+      for (const g of q) if (pg.has(g)) inter += 1;
+      const score = inter / Math.max(3, q.size + pg.size - inter);
+      if (score > bestScore) { bestScore = score; best = p; }
+    }
+    if (!best) return false;
+    flyToPoint(best);
+    return true;
+  }
+  // 寻星：先走后端语义检索（意思像），未就绪/失败就降级本地字面匹配。
+  async function seekStar(query) {
+    if (!query || !points.length) return;
+    const el = document.getElementById('seekStar');
+    const pid = new URLSearchParams(location.search).get('persona_id') || '';
+    let token = '';
+    try { token = localStorage.getItem('token') || localStorage.getItem('nanxun.token') || ''; } catch { /* ignore */ }
+    try {
+      const headers = token ? { Authorization: 'Bearer ' + token } : {};
+      const res = await fetch(`/api/memory/seek?persona_id=${encodeURIComponent(pid)}&q=${encodeURIComponent(query)}&top_k=3`, { headers });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.available && data.items && data.items.length) {
+          const byId = new Map(points.map((p) => [p.id, p]));
+          const hit = data.items.map((i) => byId.get(String(i.id))).find(Boolean);
+          if (hit) {
+            flyToPoint(hit);
+            if (el) el.placeholder = `语义找到：${hit.text.slice(0, 12)}…`;
+            return;
+          }
+        }
+      }
+    } catch { /* 降级 */ }
+    if (seekByLex(query) && el) el.placeholder = '字面匹配（语义服务未就绪）';
+  }
+  const seekInput = document.getElementById('seekStar');
+  seekInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); seekStar(seekInput.value.trim()); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  load(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

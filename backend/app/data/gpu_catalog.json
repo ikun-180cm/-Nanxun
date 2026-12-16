@@ -1,0 +1,339 @@
+{
+  "_comment": "云 GPU 选型的静态数据。价格来自公开页面的实地调研，会变动，界面上必须标注采集时间。",
+  "updated_at": "2026-10-16",
+  "requirement": {
+    "min_vram_gb": 12,
+    "max_vram_gb": 24,
+    "min_bandwidth_gbs": 600,
+    "model_vram_gb": 5.51,
+    "min_vram_for_model_gb": 8,
+    "_why": "VoxCPM2 实测峰值 5.51GB，显存必须整个装下；装不下会走 PCIe，慢 60-100 倍。带宽决定装下之后跑多快。"
+  },
+  "cards": [
+    {
+      "id": "rtx4090",
+      "name": "RTX 4090",
+      "vram_gb": 24,
+      "bandwidth_gbs": 1008,
+      "kind": "consumer",
+      "note": "消费级旗舰，带宽最高"
+    },
+    {
+      "id": "rtx4090d",
+      "name": "RTX 4090D",
+      "vram_gb": 24,
+      "bandwidth_gbs": 1008,
+      "kind": "consumer",
+      "note": "中国特供版，规格接近 4090"
+    },
+    {
+      "id": "rtx3090",
+      "name": "RTX 3090",
+      "vram_gb": 24,
+      "bandwidth_gbs": 936,
+      "kind": "consumer",
+      "note": "上代旗舰，显存大、性价比高"
+    },
+    {
+      "id": "a30",
+      "name": "NVIDIA A30",
+      "vram_gb": 24,
+      "bandwidth_gbs": 933,
+      "kind": "datacenter",
+      "note": "数据中心推理卡，为 AI 推理设计"
+    },
+    {
+      "id": "rtx3080ti",
+      "name": "RTX 3080 Ti",
+      "vram_gb": 12,
+      "bandwidth_gbs": 912,
+      "kind": "consumer",
+      "note": "带宽高但显存刚好够"
+    },
+    {
+      "id": "v100_16",
+      "name": "Tesla V100-16GB",
+      "vram_gb": 16,
+      "bandwidth_gbs": 900,
+      "kind": "datacenter",
+      "note": "老一代数据中心卡"
+    },
+    {
+      "id": "a5000",
+      "name": "RTX A5000",
+      "vram_gb": 24,
+      "bandwidth_gbs": 768,
+      "kind": "workstation",
+      "note": "工作站卡"
+    },
+    {
+      "id": "rtx4080s",
+      "name": "RTX 4080 Super",
+      "vram_gb": 16,
+      "bandwidth_gbs": 736,
+      "kind": "consumer",
+      "note": ""
+    },
+    {
+      "id": "rtx4080",
+      "name": "RTX 4080",
+      "vram_gb": 16,
+      "bandwidth_gbs": 717,
+      "kind": "consumer",
+      "note": ""
+    },
+    {
+      "id": "a10",
+      "name": "NVIDIA A10",
+      "vram_gb": 24,
+      "bandwidth_gbs": 600,
+      "kind": "datacenter",
+      "note": "云厂商标配推理卡；阿里云免费额度用的就是它"
+    }
+  ],
+  "offers": [
+    {
+      "platform": "智星云",
+      "platform_key": "zhixingyun",
+      "card_id": "rtx3090",
+      "price_per_hour": 1.10,
+      "currency": "CNY",
+      "availability": "紧张",
+      "url": "https://gpu.ai-galaxy.cn/store",
+      "source": "官网实访"
+    },
+    {
+      "platform": "智星云",
+      "platform_key": "zhixingyun",
+      "card_id": "a30",
+      "price_per_hour": 1.10,
+      "currency": "CNY",
+      "availability": "紧张",
+      "url": "https://gpu.ai-galaxy.cn/store",
+      "source": "官网实访"
+    },
+    {
+      "platform": "智星云",
+      "platform_key": "zhixingyun",
+      "card_id": "v100_16",
+      "price_per_hour": 1.10,
+      "currency": "CNY",
+      "availability": "紧张",
+      "url": "https://gpu.ai-galaxy.cn/store",
+      "source": "官网实访"
+    },
+    {
+      "platform": "AutoDL",
+      "platform_key": "autodl",
+      "card_id": "rtx3080ti",
+      "price_per_hour": 1.08,
+      "currency": "CNY",
+      "availability": "已满",
+      "url": "https://www.autodl.com/market/list",
+      "source": "官网实访（9.5折价）"
+    },
+    {
+      "platform": "AutoDL",
+      "platform_key": "autodl",
+      "card_id": "rtx3090",
+      "price_per_hour": 1.58,
+      "currency": "CNY",
+      "availability": "已满",
+      "url": "https://www.autodl.com/market/list",
+      "source": "官网实访（9.5折价）"
+    },
+    {
+      "platform": "AutoDL",
+      "platform_key": "autodl",
+      "card_id": "rtx4090",
+      "price_per_hour": 1.88,
+      "currency": "CNY",
+      "availability": "已满",
+      "url": "https://www.autodl.com/market/list",
+      "source": "官网实访（9.5折价）"
+    },
+    {
+      "platform": "共绩算力",
+      "platform_key": "gongji",
+      "card_id": "rtx4090",
+      "price_per_hour": 1.98,
+      "currency": "CNY",
+      "availability": "未知",
+      "url": "https://suanli.cn/pricing/",
+      "source": "官网定价页"
+    },
+    {
+      "platform": "矩池云",
+      "platform_key": "matpool",
+      "card_id": "v100_16",
+      "price_per_hour": 1.08,
+      "currency": "CNY",
+      "availability": "未知",
+      "url": "https://matpool.com/host-market",
+      "source": "官网市场页"
+    },
+    {
+      "platform": "矩池云",
+      "platform_key": "matpool",
+      "card_id": "rtx4090",
+      "price_per_hour": 2.02,
+      "currency": "CNY",
+      "availability": "未知",
+      "url": "https://matpool.com/host-market",
+      "source": "官网市场页"
+    },
+    {
+      "platform": "算力网",
+      "platform_key": "suanlix",
+      "card_id": "a10",
+      "price_per_hour": 3.01,
+      "currency": "CNY",
+      "availability": "未知",
+      "url": "http://www.suanlix.com/a10.html",
+      "source": "官网（会员价起）"
+    },
+    {
+      "platform": "阿里云 ECS",
+      "platform_key": "aliyun_ecs",
+      "card_id": "a10",
+      "price_per_hour": 15.09,
+      "currency": "CNY",
+      "availability": "充足",
+      "url": "https://www.aliyun.com/product/ecs",
+      "source": "官方定价文章（gn7i 按量）"
+    }
+  ],
+  "free_tiers": [
+    {
+      "platform": "阿里云 PAI-DSW",
+      "platform_key": "aliyun_pai",
+      "card_id": "a10",
+      "price_per_hour": 0,
+      "quota": "750 计算时 / 3 个月",
+      "condition": "实名认证 + 该产品新用户",
+      "url": "https://free.aliyun.com/",
+      "note": "额度需先领后用；用尽或到期未停实例会转按量计费",
+      "source": "阿里云官方说明"
+    }
+  ],
+  "platforms": [
+    {
+      "key": "aliyun_pai",
+      "name": "阿里云 PAI-DSW",
+      "ssh_mode": "webide",
+      "ssh_hint": "PAI-DSW 是 JupyterLab 环境，没有常规 SSH。打开实例后在 Terminal 里粘贴一键部署脚本即可。",
+      "console_url": "https://free.aliyun.com/",
+      "image_hint": "PAI-DSW 已经预装好环境，不用自己选镜像。",
+      "order_steps": [
+        "先领免费额度：打开 free.aliyun.com，搜索「PAI」，领取 DSW 的 750 计算时",
+        "进入 PAI 控制台 → 交互式建模 DSW → 新建实例",
+        "【资源规格】选 ecs.gn7i-c8g1.2xlarge（1×NVIDIA A10，24GB）",
+        "【镜像】保持默认的 PAI 官方镜像即可，不用改",
+        "创建后点「打开」，进入 JupyterLab",
+        "在 JupyterLab 里新建一个 Terminal（File → New → Terminal）",
+        "把我们的部署命令粘进去回车，等它跑完",
+        "⚠️ 用完后一定回控制台把实例「停止」，否则额度用尽会转按量计费扣钱"
+      ]
+    },
+    {
+      "key": "zhixingyun",
+      "name": "智星云",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "控制台 → 我的实例 → 点实例右侧的「SSH」，会给出形如 ssh -p 端口 root@主机 的一行指令，复制它。密码在同一处显示。",
+      "console_url": "https://gpu.ai-galaxy.cn/",
+      "image_hint": "推荐选带 PyTorch 或 Miniconda 的镜像（省下载时间）。选基础镜像也行，我们的脚本会自动补装。",
+      "order_steps": [
+        "登录后进「算力市场」",
+        "找到你要的卡（如 RTX 3090 / A30），点「立即使用」",
+        "【镜像】选一个带 PyTorch 的（例如 PyTorch 2.x）；懒得挑就选 Miniconda",
+        "GPU 数量保持 1；CPU 内存按默认",
+        "时长模式选「按小时」，用多久算多久",
+        "点「立即使用」创建，等机器变成「运行中」",
+        "回「我的实例」，点「SSH」复制登录指令，密码在同一处复制"
+      ]
+    },
+    {
+      "key": "autodl",
+      "name": "AutoDL",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "控制台 → 容器实例 → 找到实例，点「登录指令」复制那一行 ssh 命令；密码点「复制密码」。",
+      "console_url": "https://www.autodl.com/console/instance/list",
+      "image_hint": "镜像随便选。挑不准就选「基础镜像 → Miniconda」；就算选错了，我们的部署脚本也会自己把依赖补上。",
+      "order_steps": [
+        "进「算力市场」，在左边「GPU 型号」里勾选你要的卡（如 RTX 3090）",
+        "在列表里找「空闲/总量」不为 0 的机器；右侧按钮显示「1卡可租」才能下单",
+        "点那个按钮，进入创建实例页",
+        "【镜像】随便选一个即可 —— 这是最多人卡住的地方，其实选哪个都行，脚本会自动装依赖。想快就选带 Miniconda 或 PyTorch 的",
+        "GPU 数量保持 1；计费方式保持「按量计费」",
+        "点「立即创建」，等状态变成「运行中」",
+        "点进实例，复制「登录指令」和「密码」，填到下面"
+      ]
+    },
+    {
+      "key": "gongji",
+      "name": "共绩算力",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "控制台实例详情里可找到 SSH 登录信息。",
+      "console_url": "https://suanli.cn/",
+      "image_hint": "推荐带 PyTorch 或 Miniconda 的镜像；选基础镜像也可以，脚本会自动补装。",
+      "order_steps": [
+        "登录后进入算力市场 / 弹性服务",
+        "选一张符合你预算的卡（4090 24G 性价比最高）",
+        "【镜像】选带 PyTorch 或 Miniconda 的",
+        "其余配置保持默认，按量计费",
+        "创建并等待开机，然后在实例详情里复制 SSH 登录信息"
+      ]
+    },
+    {
+      "key": "matpool",
+      "name": "矩池云",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "「我的机器」里每台机器都有 SSH 连接信息。",
+      "console_url": "https://matpool.com/",
+      "image_hint": "矩池云下单时要选镜像 —— 选「PyTorch」分类下的任意一个版本最省事；不必纠结具体版本，脚本不依赖预装环境。",
+      "order_steps": [
+        "进「主机市场」，按 GPU 型号筛选（如 RTX 4090 / V100）",
+        "点机器卡片进入配置页 —— 注意这一页选项较多，按下面来就不用怕",
+        "【镜像】选「PyTorch」分类下任意一个版本即可（新手最容易卡在这一步）",
+        "【GPU 数量】保持 1；【内存】【CPU】保持默认",
+        "【计费方式】选「按时计费」，用多久算多久，别选包月",
+        "确认下单，等机器开机",
+        "在「我的机器」里找到 SSH 连接信息并复制"
+      ]
+    },
+    {
+      "key": "suanlix",
+      "name": "算力网",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "下单后在控制台的实例详情里查找 SSH 登录信息。",
+      "console_url": "http://www.suanlix.com/a10.html",
+      "image_hint": "推荐选带 PyTorch 或 Miniconda 的镜像；选基础镜像也可以，脚本会自动补装。",
+      "order_steps": [
+        "打开算力网的 A10 专区页面（点下面「打开平台官网」）",
+        "选 1×NVIDIA A10 的规格（24GB 显存，够跑 VoxCPM2）",
+        "【镜像】选带 PyTorch 或 Miniconda 的",
+        "计费方式选按小时，用多久算多久",
+        "创建后等开机，在控制台里复制 SSH 登录信息",
+        "⚠️ 价格标注的是会员价，注册后确认实际单价再下单"
+      ]
+    },
+    {
+      "key": "aliyun_ecs",
+      "name": "阿里云 ECS",
+      "ssh_mode": "ssh_command",
+      "ssh_hint": "ECS 控制台 → 实例列表 → 找到实例，点「远程连接」或直接复制公网 IP 与登录密码。",
+      "console_url": "https://www.aliyun.com/product/ecs",
+      "image_hint": "ECS 用的是公共镜像，选 Ubuntu 22.04 或 Alibaba Cloud Linux 都行，脚本会自动装齐依赖。",
+      "order_steps": [
+        "⚠️ 先确认价格：gn7i（A10）按量约 ¥15/小时，是零售平台的 8 倍。不急的话优先用免费的 PAI-DSW",
+        "进 ECS 控制台 → 创建实例",
+        "【实例规格】搜索 gn7i，选 ecs.gn7i-c8g1.2xlarge（1×NVIDIA A10）",
+        "【镜像】选 Ubuntu 22.04 64 位 —— 不要选带图形界面的",
+        "【公网 IP】勾选「分配公网 IPv4 地址」，否则本机连不上",
+        "【安全组】入方向放行你后面要用的端口（默认 9880）",
+        "创建后设置登录密码，记下公网 IP",
+        "⚠️ 用完立刻「停止」或「释放」实例，按量计费会持续扣钱"
+      ]
+    }
+  ]
+}

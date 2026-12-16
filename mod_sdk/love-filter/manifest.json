@@ -1,0 +1,10 @@
+{
+  "id": "love-filter",
+  "name": "恋爱滤镜",
+  "version": "1.0.0",
+  "api": 1,
+  "author": "画艺大人",
+  "description": "给她的文字回复加一点甜：句尾语气词、波浪号、偶尔冒出的小表情。开启后立刻能看出来，可随时关掉。",
+  "hooks": ["on_reply"],
+  "enabled": true
+}

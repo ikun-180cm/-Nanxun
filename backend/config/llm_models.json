@@ -1,0 +1,42 @@
+{
+  "_comment": "可选的大模型清单。加一条就多一个选项，代码不用动。key_env 指向 .env 里的变量名。",
+  "default": "deepseek-flash",
+  "models": [
+    {
+      "id": "deepseek-flash",
+      "label": "DeepSeek Flash",
+      "vendor": "深度求索",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-flash",
+      "key_env": "LLM_API_KEY",
+      "note": "日常对话，快且便宜；思考模式默认关闭"
+    },
+    {
+      "id": "deepseek-pro",
+      "label": "DeepSeek Pro",
+      "vendor": "深度求索",
+      "base_url": "https://api.deepseek.com",
+      "model": "deepseek-v4-pro",
+      "key_env": "LLM_API_KEY",
+      "note": "复杂情绪推理更强，响应慢一些；长回复建议调大 max_tokens"
+    },
+    {
+      "id": "qwen-max",
+      "label": "通义千问 Max",
+      "vendor": "阿里百炼",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-max",
+      "key_env": "DASHSCOPE_API_KEY",
+      "note": "复用百炼那把 key，不用再申请"
+    },
+    {
+      "id": "qwen-flash",
+      "label": "通义千问 Flash",
+      "vendor": "阿里百炼",
+      "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+      "model": "qwen-flash",
+      "key_env": "DASHSCOPE_API_KEY",
+      "note": "便宜档位，适合先跑通链路"
+    }
+  ]
+}

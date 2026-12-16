@@ -1,0 +1,55 @@
+.paper-flight{
+  position:absolute;left:0;top:0;z-index:2;
+  pointer-events:none;isolation:isolate;overflow:hidden;border-radius:.5rem;
+}
+.outgoing-paper{position:absolute;inset:0;background:#efe9db;will-change:clip-path}
+.paper-curl{position:absolute;inset:0;transform-origin:left center;will-change:transform,opacity}
+.paper-curl svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.paper-curl path{filter:drop-shadow(2px 1px 3px #352a2340)}
+.reader-gesture{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
+.finger-shadow{position:absolute;left:-8px;top:-3px;width:18px;height:7px;border-radius:50%;background:#614332;filter:blur(2px);opacity:0}
+.paper-flight .edge,.paper-flight .ribbons,.spread[inert]>.edge,.spread[inert]>.ribbons{visibility:hidden}
+.paper-flight .inscription .phrase{animation:none}
+
+/* ===== 封面入场【硬壳开书】：书移到中缝 → 双手掀开刚体硬壳 → 登录页显现 ===== */
+/* 覆盖整块 main；纸幕底色与封面同源，翻开时看不出接缝。幕后就位的登录页在它底下。 */
+/* z-index 高于真实 spread 的 .rest-hands(6)，避免幕后就位的两只静置手穿透到入场层之上 */
+.entrance-veil{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.entrance-bg{position:absolute;inset:0;opacity:1;
+  background:radial-gradient(ellipse at 25% 45%,#f9f5e8 0,transparent 60%),
+             repeating-linear-gradient(95deg,#afa17c09 0 1px,transparent 1px 4px),#eee8da}
+/* 登录页揭示层：整页克隆，初始裁掉左半，随硬壳翻起从左向右展开。 */
+.entrance-under{position:absolute;z-index:1;overflow:hidden}
+/* 书的飞行壳：left/top/width/height 由 coverEntrance 写入；终点＝对开的右半页。
+   perspective 给到 70rem：翻起时透视更明显，读得出硬壳的空间厚度。 */
+.entrance-book{position:absolute;z-index:3;perspective:70rem;
+  filter:drop-shadow(0 1.2rem 1.6rem #4941313d)}
+/* 刚体硬壳：绕左边缘（书脊）旋转，backface 隐藏以免正反面串帮。 */
+.hardcover-rigid{position:absolute;inset:0;transform-origin:left center;
+  transform-style:preserve-3d;will-change:transform}
+.entrance-cover,.entrance-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+/* 正面稍微前推，和背面拉开真实间距；边缘高光＋内阴影做出精装封壳的硬边。 */
+.entrance-cover{z-index:2;transform:translateZ(4px);
+  box-shadow:0 0 0 1px #0c2324,0 0 0 3px #2c4a4a,inset 0 0 0 1px #b59c6644;
+  border-radius:.14rem .35rem .35rem .1rem}
+/* 背面先预翻 180° 并前推，等硬壳转过去后正好朝前，显示第一章简介。 */
+.entrance-back{transform:rotateY(180deg) translateZ(4px);z-index:1;
+  border:1px solid #beb49b;border-radius:.4rem .65rem .4rem .14rem;
+  box-shadow:inset 0 0 1.4rem #8b795944,inset .3rem 0 .5rem #07181922;
+  background:linear-gradient(90deg,#e6dcc4,#faf5e8 5%,#f6efde 95%,#d9cdb2)}
+/* 书口厚度：沿右缘立起的一叠纸页，随硬壳一起 3D 翻转。用 translateZ 把纸叠
+   铺在封面与背面之间的侧棱上，横纹模拟一页页纸叠，明暗模拟受光。 */
+.cover-edge{position:absolute;top:2px;bottom:2px;right:0;width:8px;z-index:1;
+  transform-origin:left center;transform:rotateY(90deg) translateZ(-4px);
+  background:repeating-linear-gradient(0deg,#e9e0c9 0 1px,#fbf6e8 1px 2px,#ddd2b8 2px 3px);
+  box-shadow:inset -2px 0 3px #6b5c3f55;}
+/* 克隆来的硬封壳铺满正面；原书的 hover 变换不再生效。 */
+.entrance-book .hardback{height:100%;width:100%;aspect-ratio:auto;transform:none;transition:none;pointer-events:none;
+  box-shadow:inset .45rem 0 .4rem #07181999,inset .68rem 0 .1rem #72807a66,
+             .2rem .15rem #a9a08b,.36rem .25rem #ece2c7,.48rem .33rem #a69b80,
+             .65rem .43rem #243b38,1rem 1.5rem 2rem #49413140}
+.entrance-book .hardback:hover{transform:none;background-color:#173539}
+/* 背面里的第一章简介：.leaf.intro 铺满，去掉自身定位。 */
+.entrance-back .leaf{position:absolute;inset:0;width:100%;height:100%}
+/* 双手：右手扶右下、左手捏右上翻壳；立绘由 paperTurn 关键帧同款 translate 驱动。 */
+.entrance-hand{position:absolute;left:0;top:0;z-index:4;pointer-events:none;visibility:hidden}
+@media(prefers-reduced-motion:reduce){.entrance-veil{display:none}}
