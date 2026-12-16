@@ -40,6 +40,10 @@
         "to": "backend",
         "filter": [
           "app/**",
+          "scripts/**",
+          "sql/**",
+          "static/**",
+          "config/**",
           "tools/setup_env.py",
           "tools/prepare_build.py",
           "tools/verify_app.py",
