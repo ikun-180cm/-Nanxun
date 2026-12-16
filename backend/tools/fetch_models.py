@@ -110,7 +110,17 @@ def status() -> dict:
 
 def _download_modelscope(mid: str, dest: Path) -> Path:
     from modelscope import snapshot_download
-    return Path(snapshot_download(mid, cache_dir=str(dest)))
+    from dl_progress import (
+        SingleLineCallback, finish, quiet_modelscope_tqdm)
+    try:
+        # 屏蔽 modelscope 内部硬编码的两处 tqdm（无 disable 开关，
+        # 输出被捕获时会逐行刷屏），进度统一由单行 callback 显示
+        with quiet_modelscope_tqdm():
+            return Path(snapshot_download(
+                mid, cache_dir=str(dest),
+                progress_callbacks=[SingleLineCallback]))
+    finally:
+        finish()  # 收尾换行，保证不刷屏
 
 
 def _download_github(key: str, dest: Path) -> Path:
