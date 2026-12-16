@@ -98,6 +98,13 @@ async def lifespan(app: FastAPI):    # 启动时不加载向量模型，避免�
             print(f'[startup] 清理了 {len(orphans)} 个中断的导入/蒸馏任务：{orphans}', flush=True)
     except Exception as exc:  # noqa: BLE001 —— 收拾残局失败不该阻止服务启动
         print(f'[startup] 清理僵尸任务失败（忽略）：{type(exc).__name__}: {exc}', flush=True)
+    # 首次启动自动下载（分发路线C）：安装向导勾选页写 runtime/download_pref.json，
+    # 后端就绪后由 auto_setup 后台补下模型；开发机没有 pref 文件则不动作。
+    try:
+        from app.services import auto_setup
+        auto_setup.start()
+    except Exception as exc:  # noqa: BLE001 —— 下载失败不能阻止服务启动
+        print(f'[startup] 自动下载钩子失败（忽略）：{type(exc).__name__}: {exc}', flush=True)
     _warm_up()
     # 通话预热（第 2 项）：情绪/记忆/TTS/大模型四段冷启动实测合计 70 秒以上，
     # 全部挪到开机后台线程，用户第一通电话不至于先等二十几秒。
