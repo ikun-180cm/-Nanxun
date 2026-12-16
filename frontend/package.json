@@ -32,7 +32,6 @@
     },
     "files": [
       "electron/**",
-      "dist/**",
       "package.json"
     ],
     "extraResources": [
@@ -45,6 +44,7 @@
           "tools/prepare_build.py",
           "tools/verify_app.py",
           "tools/fetch_models.py",
+          "tools/dl_progress.py",
           "serve.py",
           "requirements.txt",
           "mod_sdk/**",
@@ -59,6 +59,13 @@
           "**/*",
           "!**/__pycache__/**",
           "!**/*.pyc"
+        ]
+      },
+      {
+        "from": "../dist",
+        "to": "frontend/dist",
+        "filter": [
+          "**/*"
         ]
       }
     ],
