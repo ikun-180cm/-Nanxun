@@ -50,7 +50,10 @@
           "!tts_cache/**",
           "!runtime/**",
           "!models/voice-bank/**",
-          "!.env"
+          "!.env",
+          "!**/tests/**",
+          "!**/test/**",
+          "!**/testing/**"
         ]
       },
       {
