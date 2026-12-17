@@ -18,9 +18,24 @@ const chapters=['卷首','扉页留名','调校声息','拾取故人','为影着
 const en=['FRONT COVER','EX LIBRIS','INSTRUMENTS','PORTRAIT STUDY','THE AVATAR','CONTENTS','CORRESPONDENCE','THE ARCHIVE']
 const epigraph=['','一本书，从一个名字开始。','让声音找到回来的路。','把记得的细节，慢慢写下。','给相逢挑一个模样。','那些名字，各自成章。','见字如面。','告别也可以有余地。']
 const page=ref(0),book=ref(null),id=ref(''),motion=ref(false),reverse=ref(false),withHands=ref(false),creating=ref(false),dialog=ref(''),desc=ref(''),confirmAction=ref(null),toast=ref(''),now=ref(Date.now()),online=ref(navigator.onLine),auto=ref(false)
-const desktop=window.desktop,serial=n=>String(n).padStart(2,'0'),tone=0
+const desktop=window.desktop,serial=n=>String(n).padStart(2,'0')
+// 袖色每次登录随机换一种（月白/绯红/藕荷/雾青四选一），本次使用左右手共用同一色，
+// 下次登录重随。与书本身的 sleeve 无关，纯视觉轮换。
+const sleeveTone=ref(Math.floor(Math.random()*4))
 let tick,stopTurn,toastTimer,advanceTimer,startX,startY,pending,disposed=false
-const stage=ref(null),paper=ref(null),gesture=ref(null)
+const stage=ref(null),paper=ref(null),gesture=ref(null),restLeftEl=ref(null),restRightEl=ref(null)
+// 翻页侧静置手用同步 DOM 隐藏：Vue 的 v-if/class 更新要等下一帧（约 0.1~0.2s），
+// 这段延迟里静置手会和刚淡入的翻页手叠成两只手。直接改 style 是同步的，零残留。
+function hideRestSide(hideLeft){
+ const l=restLeftEl.value,r=restRightEl.value
+ if(l)l.style.visibility=hideLeft?'hidden':''
+ if(r)r.style.visibility=hideLeft?'':'hidden'
+}
+function restoreRestHands(){
+ const l=restLeftEl.value,r=restRightEl.value
+ if(l)l.style.visibility=''
+ if(r)r.style.visibility=''
+}
 // 封面入场：书拉到中心 → 连续翻页 → 揭出登录页。与 flip() 并列，只接管封面这一个入口。
 const entrance=ref(false),entVeil=ref(null),entBg=ref(null),entUnder=ref(null),entBook=ref(null),entCover=ref(null),entBack=ref(null),entFlip=ref(null),entHold=ref(null)
 let cancelEntrance=null
@@ -75,6 +90,7 @@ function terms(){modal('AI 标识与使用同意书',[
 function land(){
  if(!pending)return
  const {after}=pending;pending=null;stopTurn?.();stopTurn=null;motion.value=false
+ restoreRestHands()  // 同步恢复两只静置手
  after?.()
 }
 const warm=ref(null)
@@ -116,7 +132,7 @@ function openCover(){
         flipHand:entFlip.value,holdHand:entHold.value,
         restLeft:spreadEl?.querySelector('.rest-side.left .palm-anchor'),
         restRight:spreadEl?.querySelector('.rest-side.right .palm-anchor')},
-   onFinish:()=>{entrance.value=false;motion.value=false;cancelEntrance=null},
+   onFinish:()=>{entrance.value=false;motion.value=false;restoreRestHands();cancelEntrance=null},
   })
  })
 }
@@ -149,7 +165,7 @@ function closeCover(){
    handAnchor:{flip:toLocal(flipPos),hold:toLocal(holdPos)},
    dom:{bg:entBg.value,bookHost:entBook.value,coverSlot:entCover.value,
         backSlot:entBack.value,under:entUnder.value,flipHand:entFlip.value,holdHand:entHold.value},
-   onFinish:()=>{entrance.value=false;motion.value=false;cancelEntrance=null},
+   onFinish:()=>{entrance.value=false;motion.value=false;restoreRestHands();cancelEntrance=null},
   })
  })
 }
@@ -167,6 +183,8 @@ async function flip(n,force=false,prepare,after){ if(n===page.value||n<0||n>7||m
   if(!motion.value)withHands.value=true
  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches
  const previous=animate?printPage(stage.value):null
+ // 同步隐藏翻页侧静置手（reverse → 隐藏左手，否则隐藏右手），与翻页手出现同帧
+ if(withHands.value&&!entrance.value)hideRestSide(reverse.value)
  pending={after};motion.value=true;page.value=n;calling.value=false
  if(n===0){book.value=null;id.value='';auto.value=false;clearTimeout(advanceTimer)}
  prepare?.()
@@ -185,6 +203,7 @@ async function onProfileSaved(){
   await loadPersonas()
 }
 async function login(a){
+ sleeveTone.value=Math.floor(Math.random()*4)  // 每次登录重一种袖色，双手一致
  book.value={name:a.name,settings:{},draft:draft(),people:[],bin:[],reached:7,initiated:true,firstId:''}
  await loadPersonas();id.value=personas.value[0]?String(personas.value[0].id):''
  if(!personas.value.length)notice('书架上还空着，先去「拾取故人」收一个书虫。')
@@ -332,15 +351,18 @@ onBeforeUnmount(()=>{disposed=true;cancelEntrance?.();stopTurn?.();clearInterval
     <!-- 入场序列期间（entrance）两只真实静置手都不 gone：它们被入场幕盖住看不见，
          但保持 opacity:1，等入场手归位到位、幕卸载的瞬间即可无缝接管，
          避免右手从 gone 淡入的 .45s 断档造成「闪烁消失再出现」。 -->
-    <div class="rest-side left" :class="{gone:motion&&reverse&&!entrance}"><Hands :tone="book?.sleeve??tone" side="left" rest/></div>
-    <div class="rest-side right" :class="{gone:motion&&!reverse&&!entrance}"><Hands :tone="book?.sleeve??tone" side="right" rest/></div>
+    <!-- 翻页侧静置手在 motion 期间直接从 DOM 移除（而非 opacity 淡出）：
+         gesture 手的 opacity 关键帧从 0 淡入需要约 0.2s，若静置手靠过渡淡出会与它重叠出「两只手」。
+         v-if 卸载是瞬时的，物理上杜绝残留；归位时重新挂载，靠入场淡入保持柔顺。 -->
+    <div ref="restLeftEl" class="rest-side left"><Hands :tone="sleeveTone" side="left" rest/></div>
+    <div ref="restRightEl" class="rest-side right"><Hands :tone="sleeveTone" side="right" rest/></div>
    </div>
    <template v-if="!trip"><button class="edge prev" aria-label="上一页" @click="jump(page-1)">‹</button><button class="edge after" aria-label="下一页" :disabled="page>=7||page>=(book?.reached||1)||(page===5&&!active)" @click="jump(page+1)">›</button></template>
    <nav v-if="book?.initiated" class="ribbons" aria-label="章节书签"><button v-for="n in [2,5,7]" @click="jump(n)">{{chapters[n].slice(-2)}}</button><button class="mem" :disabled="!active" @click="memOpen=true">记忆</button></nav>
   </section>
   <div v-if="motion" ref="paper" class="paper-flight" aria-hidden="true" inert></div>
   <!-- 入场序列自带 entFlip/entHold 两只手；期间不能挂载常规翻页手势手，否则收尾幕淡出时会与它们叠成多余的手 -->
-  <div v-if="motion&&withHands&&!entrance" ref="gesture" class="reader-gesture" aria-hidden="true" inert><Hands :tone="book?.sleeve??tone" :side="reverse?'left':'right'"/></div>
+  <div v-if="motion&&withHands&&!entrance" ref="gesture" class="reader-gesture" aria-hidden="true" inert><Hands :tone="sleeveTone" :side="reverse?'left':'right'"/></div>
   <!-- 封面入场专用层：合上的书移到中缝 → 双手掀开硬壳 → 揭出登录页。只在这段序列存在。 -->
   <div v-if="entrance" ref="entVeil" class="entrance-veil" aria-hidden="true" inert>
    <div ref="entBg" class="entrance-bg"></div>
@@ -353,8 +375,8 @@ onBeforeUnmount(()=>{disposed=true;cancelEntrance?.();stopTurn?.();clearInterval
      <div ref="entBack" class="entrance-back"></div>
     </div>
    </div>
-   <div ref="entHold" class="entrance-hand reader-gesture"><Hands :tone="book?.sleeve??tone" side="right" rest/></div>
-   <div ref="entFlip" class="entrance-hand reader-gesture"><Hands :tone="book?.sleeve??tone" side="left"/></div>
+   <div ref="entHold" class="entrance-hand reader-gesture"><Hands :tone="sleeveTone" side="right" rest/></div>
+   <div ref="entFlip" class="entrance-hand reader-gesture"><Hands :tone="sleeveTone" side="left"/></div>
   </div>
   </main>
   <footer><span><i class="dot"></i> {{online?'本地阅读模式':'已断网 · 这一页暂时用不了云端服务'}}</span><span class="keys">←　→　翻页　　 Esc　合书</span><b>{{page?'第 '+serial(page)+' 页':'封面'}}　 /　 07</b></footer>

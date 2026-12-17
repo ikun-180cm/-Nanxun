@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import json
 import sys
 import time
@@ -22,7 +23,7 @@ import urllib.error
 import urllib.request
 
 BASE = 'http://127.0.0.1:8000'
-TOKEN = 'eyJ1aWQiOjM0LCJpYXQiOjE3OTYxODY5MDB9.aRoJQkDIU_ewm0rWdntu86gbJu8iTwgcTjo_LgK4AS8'
+TOKEN = os.environ.get('HEC_VERIFY_TOKEN', '')  # 测试token从环境变量读，不硬编码
 
 RESULTS = []
 

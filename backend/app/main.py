@@ -105,6 +105,12 @@ async def lifespan(app: FastAPI):    # 启动时不加载向量模型，避免�
         auto_setup.start()
     except Exception as exc:  # noqa: BLE001 —— 下载失败不能阻止服务启动
         print(f'[startup] 自动下载钩子失败（忽略）：{type(exc).__name__}: {exc}', flush=True)
+    # 完整包：首次启动按 GPU 后台装 torch（体积太大不进安装包）。缺失才装，装过跳过。
+    try:
+        from app.services import torch_bootstrap
+        torch_bootstrap.start()
+    except Exception as exc:  # noqa: BLE001 —— torch 安装失败不阻止服务启动
+        print(f'[startup] torch 引导失败（忽略）：{type(exc).__name__}: {exc}', flush=True)
     _warm_up()
     # 通话预热（第 2 项）：情绪/记忆/TTS/大模型四段冷启动实测合计 70 秒以上，
     # 全部挪到开机后台线程，用户第一通电话不至于先等二十几秒。

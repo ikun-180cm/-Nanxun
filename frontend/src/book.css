@@ -21,7 +21,9 @@ label{display:grid;gap:.35rem;margin:.65rem 0;color:#5c6155;font-size:.85rem}inp
 .rest-side.left{left:2.4%}
 .rest-side.right{right:2.4%}
 .rest-side.right{animation-delay:-3.2s}
-.rest-side.gone{opacity:0;filter:blur(1px)}
+/* 翻页侧静置手必须瞬间消失，否则 .45s 淡出期间会和 gesture 层的翻页手叠成两只手。
+   visibility 无过渡、立即生效；淡入仍由 .rest-side 的 opacity 过渡负责，归位依旧柔顺。 */
+.rest-side.gone{opacity:0;visibility:hidden;filter:blur(1px);transition:none;animation:none}
 @keyframes restBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
 @media (prefers-reduced-motion: reduce){.rest-side{animation:none}}
 

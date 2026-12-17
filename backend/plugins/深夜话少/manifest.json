@@ -1,0 +1,10 @@
+{
+  "id": "late-night-brevity",
+  "name": "深夜话少",
+  "version": "0.1.0",
+  "api": 1,
+  "author": "毕设内置示例",
+  "description": "凌晨时段在提示词末尾追加一条约束：话少、别追问。用来说明插件能读到本轮上下文（时间、情绪）。",
+  "hooks": ["on_prompt"],
+  "enabled": false
+}

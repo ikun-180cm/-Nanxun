@@ -32,28 +32,25 @@
     },
     "files": [
       "electron/**",
+      "dist/**",
       "package.json"
     ],
     "extraResources": [
       {
-        "from": "../backend",
+        "from": "../../normal system/backend",
         "to": "backend",
         "filter": [
-          "app/**",
-          "scripts/**",
-          "sql/**",
-          "static/**",
-          "config/**",
-          "tools/setup_env.py",
-          "tools/prepare_build.py",
-          "tools/verify_app.py",
-          "tools/fetch_models.py",
-          "tools/dl_progress.py",
-          "serve.py",
-          "requirements.txt",
-          "mod_sdk/**",
+          "**/*",
           "!**/__pycache__/**",
-          "!**/*.pyc"
+          "!**/*.pyc",
+          "!db/**",
+          "!uploads/**",
+          "!captured/**",
+          "!vectordb/**",
+          "!tts_cache/**",
+          "!runtime/**",
+          "!models/voice-bank/**",
+          "!.env"
         ]
       },
       {
@@ -63,13 +60,6 @@
           "**/*",
           "!**/__pycache__/**",
           "!**/*.pyc"
-        ]
-      },
-      {
-        "from": "../dist",
-        "to": "frontend/dist",
-        "filter": [
-          "**/*"
         ]
       }
     ],

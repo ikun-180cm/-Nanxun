@@ -1,0 +1,10 @@
+{
+  "id": "soften-punctuation",
+  "name": "标点软化",
+  "version": "0.1.0",
+  "api": 1,
+  "author": "毕设内置示例",
+  "description": "把回复句末的句号去掉。微信聊天里很少有人每句话都打句号，留着会显得像公文。",
+  "hooks": ["on_reply"],
+  "enabled": true
+}
