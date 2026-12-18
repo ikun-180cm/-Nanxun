@@ -31,8 +31,12 @@ TORCH_VER = '2.3.1'
 TV_VER = '0.18.1'       # torch 2.3.1 对应 torchvision
 TA_VER = '2.3.1'        # torchaudio
 PYTORCH_INDEX = 'https://download.pytorch.org/whl'
-# 阿里云 pytorch wheels 镜像（CPU 版国内加速；CUDA 版官方源更稳）
-CPU_INDEX = 'https://mirrors.aliyun.com/pytorch-wheels/cpu'
+# CPU 版源：官方 download.pytorch.org/whl/cpu（实测可达 200）。
+# 原来的阿里云 mirrors.aliyun.com/pytorch-wheels/cpu 路径已失效（/torch/ 404/502），
+# 导致安装必失败、bootstrap 却标记 done，torch 永远装不上。
+# 注意：不要改用普通 PyPI 镜像——那边 torch 2.3.1 的 win wheel 带 CUDA 依赖
+# （nvidia-* 数 GB），跟「CPU 版小体积」的设计目标冲突。
+CPU_INDEX = 'https://download.pytorch.org/whl/cpu'
 
 
 def _run(cmd: list[str], timeout: float | None = None) -> tuple[int, str]:
