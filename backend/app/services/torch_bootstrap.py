@@ -47,13 +47,17 @@ def install_worker() -> None:
             proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT,
                                     cwd=str(BACKEND_DIR))
             code = proc.wait(timeout=7200)
+        # 以「能不能 import」为准，不能只看 pip 退出码：
+        # pip 可能装到别的 site-packages（尤其换过 python 路径后），
+        # 退出码 0 却让本进程依然 import 不到，旧逻辑会误标 done 永久跳过。
+        ok = code == 0 and _torch_available()
         _MARK.parent.mkdir(parents=True, exist_ok=True)
         _MARK.write_text(json.dumps({
-            'status': 'done' if code == 0 else 'failed',
+            'status': 'done' if ok else 'failed',
             'exit': code,
             'need_restart': True,
         }, ensure_ascii=False), encoding='utf-8')
-        _log(f'torch 安装结束 exit={code}；请重启后端使其生效')
+        _log(f'torch 安装结束 exit={code} import_ok={ok}；请重启后端使其生效')
     except Exception as exc:  # noqa: BLE001
         _log(f'安装异常（忽略）：{type(exc).__name__}: {exc}')
 
@@ -66,8 +70,10 @@ def start() -> None:
     if _MARK.is_file():
         try:
             if json.loads(_MARK.read_text(encoding='utf-8')).get('status') == 'done':
-                _log('已标记 done，跳过（若 import 仍失败请查看 torch_install.log）')
-                return
+                # 标记说 done 但本进程 import 不到 = 标记失效（常见于换包/换 python 路径）。
+                # 清掉标记重试，避免「永远跳过、编码器永远降级」。
+                _MARK.unlink(missing_ok=True)
+                _log('标记 done 但 torch 仍不可 import：清除标记，重新安装')
         except Exception:  # noqa: BLE001
             pass
     threading.Thread(target=install_worker, daemon=True,
