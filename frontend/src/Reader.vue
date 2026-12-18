@@ -70,7 +70,22 @@ async function submit(){
   <form @submit.prevent="submit">
     <label>读者署名<input v-model="name" required maxlength="32" placeholder="在扉页签下你的名字" autocomplete="username"></label>
     <label>{{mode==='重置密码'?'新密码':'密码'}}<input v-model="pass" required type="password" :autocomplete="mode==='登录'?'current-password':'new-password'" placeholder="至少八位"></label>
-    <label v-if="mode==='注册'" class="inline">你的性别<span class="gender-pick" style="display:inline-flex;gap:.9rem;margin-left:.4rem"><label><input type="radio" v-model="gender" value="female"> 她</label><label><input type="radio" v-model="gender" value="male"> 他</label></span><small class="note">用于 ta 回忆你时的称呼</small></label>
+    <div v-if="mode==='注册'" class="gender-field">
+      <span class="gender-label">你的性别</span>
+      <div class="gender-pick" role="radiogroup" aria-label="你的性别">
+        <label class="gender-card" :class="{picked:gender==='female'}">
+          <input type="radio" v-model="gender" value="female">
+          <span class="glyph">她</span>
+          <span class="hint">女生</span>
+        </label>
+        <label class="gender-card" :class="{picked:gender==='male'}">
+          <input type="radio" v-model="gender" value="male">
+          <span class="glyph">他</span>
+          <span class="hint">男生</span>
+        </label>
+      </div>
+      <small class="note">用于 ta 回忆你时的称呼</small>
+    </div>
     <label v-if="mode==='注册'||mode==='重置密码'">安全提问<input v-model="question" maxlength="64" placeholder="例如：你第一只猫叫什么"></label>
     <label v-if="mode==='注册'||mode==='重置密码'">安全回答<input v-model="answer" :type="mode==='注册'?'text':'password'" maxlength="64" placeholder="重置密码时要填的答案"></label>
     <label v-if="mode==='重置密码'">原密码（旧账号没设问答时填）<input v-model="oldPass" type="password" autocomplete="current-password" placeholder="设过问答可留空"></label>
@@ -79,3 +94,25 @@ async function submit(){
     <p class="note" role="status">{{message}}</p><button class="primary" :disabled="busy">{{mode==='登录'?'登录并翻页':mode}}　→</button>
   </form>
 </template>
+
+<style scoped>
+.gender-field{display:block;margin:.65rem 0}
+.gender-label{display:block;color:#5c6155;font-size:.85rem;margin-bottom:.45rem}
+.gender-pick{display:flex;gap:.7rem}
+.gender-card{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:5.2rem;padding:.5rem .8rem;margin:0;cursor:pointer;
+  border:1px solid #c6bda7;border-radius:10px;
+  background:#fffaf088;color:#5c6155;
+  transition:border-color .18s,background .18s,box-shadow .18s,transform .18s;
+}
+.gender-card:hover{border-color:#8fa293;background:#fffdf6;transform:translateY(-1px)}
+.gender-card.picked{
+  border-color:#294743;background:#eef3ea;
+  box-shadow:0 0 0 2px #29474322 inset;color:#294743;
+}
+.gender-card input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.gender-card .glyph{font:500 1.45rem var(--serif,Georgia,serif);line-height:1.25}
+.gender-card .hint{font-size:.72rem;color:var(--dim,#8a8070);letter-spacing:.05em}
+.gender-card.picked .hint{color:#4a6a60}
+</style>
