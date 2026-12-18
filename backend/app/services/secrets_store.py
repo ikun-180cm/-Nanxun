@@ -52,19 +52,19 @@ FIELDS: dict[str, dict[str, Any]] = {
     # ---- 自定义语音（OpenAI 兼容 /audio/speech）----
     'custom_tts_base_url': {
         'env': 'CUSTOM_TTS_BASE_URL', 'label': '语音接口地址',
-        'hint': '例如 https://api.openai.com/v1；会拼 /audio/speech',
+        'hint': '已预填硅基流动 https://api.siliconflow.cn/v1（填到 /v1 即可，系统自动拼接口）',
     },
     'custom_tts_api_key': {
         'env': 'CUSTOM_TTS_API_KEY', 'label': '语音接口 Key',
-        'hint': '只存在后端 .env，不回显',
+        'hint': '只填这项即可；在 siliconflow.cn 申请，只存后端不回显',
     },
     'custom_tts_model': {
         'env': 'CUSTOM_TTS_MODEL', 'label': '语音模型名',
-        'hint': '例如 gpt-4o-mini-tts / tts-1',
+        'hint': '已预填 FunAudioLLM/CosyVoice2-0.5B',
     },
     'custom_tts_voice': {
         'env': 'CUSTOM_TTS_VOICE', 'label': '音色名',
-        'hint': '例如 alloy / nova',
+        'hint': '不用填：克隆后自动绑定该人物的音色；要用固定预置音色才手填',
     },
 }
 

@@ -72,6 +72,21 @@ def _is_dashscope() -> bool:
     return 'dashscope.aliyuncs.com' in (get_settings().custom_tts_base_url or '')
 
 
+def _sf_base() -> str:
+    """归一化 OpenAI 兼容 TTS 的地址到 base。
+
+    用户可能填到 /v1，也可能直接贴完整的 /audio/speech 或
+    /uploads/audio/voice（硅基流动克隆接口）。统一剥掉尾缀，
+    避免下游二次拼接变成 /uploads/audio/voice/uploads/audio/voice → 404。
+    """
+    base = (get_settings().custom_tts_base_url or '').strip().rstrip('/')
+    for tail in ('/uploads/audio/voice', '/audio/speech'):
+        if base.endswith(tail):
+            base = base[: -len(tail)].rstrip('/')
+            break
+    return base
+
+
 def _endpoint() -> str:
     base = (get_settings().custom_tts_base_url or '').strip().rstrip('/')
     if not base:
@@ -84,10 +99,8 @@ def _endpoint() -> str:
             if base.endswith(tail):
                 base = base[: -len(tail)]
         return base + _DS_NATIVE_PATH
-    # OpenAI 兼容：允许填到 /v1，也允许直接填完整的 /audio/speech
-    if base.endswith('/audio/speech'):
-        return base
-    return base + '/audio/speech'
+    # OpenAI 兼容：先归一化（剥掉用户可能贴的完整接口尾缀），再拼 /audio/speech
+    return _sf_base() + '/audio/speech'
 
 
 def _lang_of(text: str) -> str:
@@ -222,7 +235,9 @@ def clone_voice_cloud(wav_path: str, name: str, text: str = '') -> str:
     p = _Path(wav_path)
     if not p.is_file():
         raise RuntimeError('参考音频不存在')
-    url = (s.custom_tts_base_url or '').rstrip('/') + '/uploads/audio/voice'
+    # 归一化地址：用户可能填到 /v1，也可能直接贴完整 /uploads/audio/voice，
+    # 两种都接住，避免二次拼接导致 404。
+    url = _sf_base() + '/uploads/audio/voice'
     # 硅基流动的 customName 只收字母/数字/_/-，中文名会被 400 拒掉
     import re as _re
     slug = _re.sub(r'[^A-Za-z0-9_-]+', '', (name or 'voice'))[:48] or 'voice'

@@ -91,10 +91,13 @@ class Settings(BaseSettings):
     dashscope_tts_model: str = 'qwen-audio-3.1-tts-flash'
     cosyvoice_voice_id: str = ''           # 复刻音色 ID，与上面的模型绑定
     dashscope_ws_url: str = 'wss://dashscope.aliyuncs.com/api-ws/v1/inference'
-    # 自定义语音（第 2 条：用户自己接一个 OpenAI 兼容的 TTS）
-    custom_tts_base_url: str = ''
+    # 自定义语音（第 2 条：OpenAI 兼容 TTS，默认硅基流动 CosyVoice2）
+    # 地址/模型预填好，用户只需填 CUSTOM_TTS_API_KEY。
+    # 音色名故意留空：speak() 里它优先于克隆的 cloud_voice_id，
+    # 预填会让克隆出来的声音被固定音色覆盖（克隆白做）；克隆成功后自动写入。
+    custom_tts_base_url: str = 'https://api.siliconflow.cn/v1'
     custom_tts_api_key: str = ''
-    custom_tts_model: str = ''
+    custom_tts_model: str = 'FunAudioLLM/CosyVoice2-0.5B'
     custom_tts_voice: str = ''
 
     # 前端 H5 构建产物（由后端同源提供，手机经局域网访问同一地址）
