@@ -60,7 +60,15 @@ def _child_env() -> dict[str, str]:
         env['PATH'] = sys32 + ';' + (path or '')
     tmp = env.get('TEMP') or ''
     if not tmp or not Path(tmp).is_dir():
-        env['TEMP'] = env['TMP'] = str(Path(get_settings().capture_dir).parent / 'runtime' / 'tmp')
+        # 后端被沙箱清空 TEMP 时，改指向包内 runtime/tmp。
+        # 必须先建目录：给子进程传一个不存在的 TEMP，subprocess/schtasks 会直接
+        # 抛 PermissionError: [WinError 5] 拒绝访问（采集卡在 select 0% 的根因）。
+        fallback = Path(get_settings().capture_dir).parent / 'runtime' / 'tmp'
+        try:
+            fallback.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+        env['TEMP'] = env['TMP'] = str(fallback)
     return env
 
 
