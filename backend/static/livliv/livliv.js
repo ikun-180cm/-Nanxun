@@ -279,31 +279,74 @@ function openStream(deviceId) {
   return navigator.mediaDevices.getUserMedia({ video })
 }
 
+/* 虚拟摄像头 / 手机投屏设备黑名单：这些设备调 getUserMedia 会弹
+   「在移动设备上打开"连接至 Windows"」之类的配对窗（Phone Link / 一加互联），
+   看起来"能打开"实则永远不出本地画面，必须排除，只用电脑自带的物理摄像头。 */
+const CAM_BAD = /virtual|phone|link|连接|投屏|oneplus|android|ace\b|remote|obs|broadcast|虚拟|手机/i
+/* 物理摄像头白名单关键词：命中就排最前（Integrated Camera / USB Camera 等）。 */
+const CAM_GOOD = /integrated|usb|webcam|facetime|built-?in|集成|摄像头|高清/i
+
+function camLabel(d) {
+  return String(d?.label || '')
+}
+
 async function pickCamera() {
+  const list = await navigator.mediaDevices.enumerateDevices()
+  let cams = list.filter((d) => d.kind === 'videoinput' && d.deviceId)
+
+  // 有 label 时（已授权）先剔除虚拟设备；label 为空（未授权）时保留全部，
+  // 靠 openStream 实测 + 超时兜底，不误杀物理设备。
+  const labeled = cams.filter((d) => camLabel(d))
+  if (labeled.length) {
+    const good = labeled.filter((d) => CAM_GOOD.test(camLabel(d)) && !CAM_BAD.test(camLabel(d)))
+    const bad = labeled.filter((d) => CAM_BAD.test(camLabel(d)))
+    cams = [...good, ...labeled.filter((d) => !good.includes(d) && !bad.includes(d)), ...bad]
+  }
+
+  // 记住的设备：必须是当前枚举列表里的、且不在黑名单里，才复用。
   const saved = localStorage.getItem(CAM_KEY)
   if (saved) {
-    try {
-      const s = await openStream(saved)
-      s.getTracks().forEach((t) => t.stop())
-      return saved
-    } catch {
-      localStorage.removeItem(CAM_KEY)
+    const hit = cams.find((d) => d.deviceId === saved)
+    if (hit && !CAM_BAD.test(camLabel(hit))) {
+      try {
+        const s = await openStream(saved)
+        s.getTracks().forEach((t) => t.stop())
+        return saved
+      } catch {
+        localStorage.removeItem(CAM_KEY)
+      }
+    } else {
+      localStorage.removeItem(CAM_KEY)  // 之前记的是虚拟设备，丢弃
     }
   }
-  const list = await navigator.mediaDevices.enumerateDevices()
-  const cams = list.filter((d) => d.kind === 'videoinput')
+
   const tried = []
   for (const d of cams) {
+    const label = camLabel(d)
+    // label 可见时黑名单直接跳过：Phone Link 那个会弹「连接至 Windows」配对窗，
+    // getUserMedia 挂起不返回，既拖死流程又拿不到本地画面。
+    if (label && CAM_BAD.test(label)) {
+      tried.push(label + '(虚拟/手机,跳过)')
+      continue
+    }
+    let timer = 0
     try {
-      const s = await openStream(d.deviceId)
+      // 每个设备都设 6 秒超时：label 为空时无法判断是不是虚拟设备，
+      // 若它弹配对窗挂起，超时后继续试下一个物理摄像头，不拖死整个流程。
+      const s = await Promise.race([
+        openStream(d.deviceId),
+        new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('设备无响应')), 6000) }),
+      ])
+      clearTimeout(timer)
       s.getTracks().forEach((t) => t.stop())
       localStorage.setItem(CAM_KEY, d.deviceId)
       return d.deviceId
     } catch {
-      tried.push(d.label || d.deviceId.slice(0, 6))
+      clearTimeout(timer)
+      tried.push(label || d.deviceId.slice(0, 6))
     }
   }
-  throw new Error('没有可用的摄像头' + (tried.length ? '（打不开：' + tried.join('、') + '）' : '（系统没枚举到设备）'))
+  throw new Error('没有可用的摄像头' + (tried.length ? '（试过：' + tried.join('、') + '）' : '（系统没枚举到设备）'))
 }
 
 async function pinCamera() {
