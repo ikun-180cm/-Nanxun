@@ -2,6 +2,7 @@
 import { ref, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import VoiceNote from './VoiceNote.vue'
 import CallOverlay from './CallOverlay.vue'
+import WarmupGate from './WarmupGate.vue'
 import {
   listConversations, openConversation, loadMessages, sendMessage, sendVoice,
   audioUrl, speakUrl, personaDetail, patchPersona, deleteConversation,
@@ -15,6 +16,7 @@ const emit = defineEmits(['discard', 'notice', 'calling', 'pet-refresh'])
 
 const view = ref('chat')
 const callOpen = ref(false)
+const warmReady = ref(false)   // 预热未完成时禁用寄信/传音
 const text = ref('')
 const messages = ref([])
 const conversationId = ref(null)
@@ -410,7 +412,7 @@ function focusInput() {
 
 async function send() {
   const value = text.value.trim()
-  if (!value || sending.value || !conversationId.value) return
+  if (!value || sending.value || !conversationId.value || !warmReady.value) return
   text.value = ''
   focusInput()
   online.value = true
@@ -560,7 +562,7 @@ function statusText() {
 }
 function initial() { return String(props.person?.name || '?').slice(0, 1) }
 function openCall() {
-  if (!props.person?.id) return
+  if (!props.person?.id || !warmReady.value) return
   callOpen.value = true
   emit('calling', true)
 }
@@ -583,7 +585,7 @@ function closeCall() {
     </div>
     <div class="actions">
       <button class="secondary" @click="openProfile"><b>印</b>　{{person.name}} · 主页</button>
-      <button :disabled="loading" @click="openCall">千里传音</button>
+      <button :disabled="loading || !warmReady" @click="openCall">千里传音</button>
       <button class="secondary" @click="openHistory">聊天记录</button>
     </div>
 
@@ -673,15 +675,17 @@ function closeCall() {
       <i ref="end" />
     </div>
 
+    <WarmupGate compact @ready="warmReady=true" />
     <form @submit.prevent="send">
       <label for="letter-body">写给 {{person.name}}</label>
       <div class="composer">
         <textarea id="letter-body" ref="inputEl" v-model="text"
-                  placeholder="今天有什么想说的？（Enter 寄出，Shift+Enter 换行）"
+                  :placeholder="warmReady ? '今天有什么想说的？（Enter 寄出，Shift+Enter 换行）' : '服务预热中，请稍候…'"
+                  :disabled="!warmReady"
                   @keydown.enter.exact.prevent="send" @keydown.shift.enter.stop />
-        <VoiceNote @send="onVoice" @notice="emit('notice',$event)" />
+        <VoiceNote v-if="warmReady" @send="onVoice" @notice="emit('notice',$event)" />
       </div>
-      <button class="primary" :disabled="!text.trim() || sending">{{ sending ? '正在寄出…' : '寄出　→' }}</button>
+      <button class="primary" :disabled="!warmReady || !text.trim() || sending">{{ sending ? '正在寄出…' : '寄出　→' }}</button>
     </form>
 
     <div v-if="historyOpen" class="mask" @click="historyOpen = false">

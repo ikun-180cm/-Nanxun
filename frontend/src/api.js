@@ -92,6 +92,12 @@ export async function health() {
   return request('/health', { timeout: 5000 })
 }
 
+/* 通话预热进度：running 时聊天/传音先等一下，其余功能照常。
+   后端在冷启动后台预热情绪/记忆/大模型/TTS，实测合计约 70 秒。 */
+export async function warmupStatus() {
+  return request('/health/warmup', { timeout: 5000 })
+}
+
 export async function register(username, password, nickname = '', question = '', answer = '', gender = 'female') {
   const data = await request('/user/register', {
     method: 'POST',

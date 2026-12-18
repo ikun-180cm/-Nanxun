@@ -32,33 +32,49 @@ from sqlalchemy import text as sql_text
 logger = logging.getLogger(__name__)
 
 #: 抽取用的系统提示。字段名与 `pipeline.Extraction` 一一对应，多给一个字都不行。
-EXTRACT_PROMPT = """你在做记忆抽取。给定一轮对话（用户说 + 对方回），抽出一条"值得记住的情节"。
+EXTRACT_PROMPT = """你在做记忆抽取。这是「她」的记忆——以书中人物（回复方）的第一人称视角记录。
+给定一轮对话（来客说 + 她回），抽出一条"值得记住的情节"。
+
+【视角铁律】gist 一律用人物第一人称写：
+  - 「我」只指她自己（书中人物），绝不指来客；
+  - 「她 / 他」只指来客（使用者），按来客性别选（未知用「她」）；
+  - 严禁出现「用户」「对方」「来客」「使用者」「对方表示」「用户表示」这类官方第三人称称呼。
+  例：来客说"我最喜欢打羽毛球" → 写「她说她最喜欢打羽毛球」，不要写「用户表示自己喜欢打羽毛球」。
+  例：她说"我今天很累" → 写「我今天很累」，不要写「她今天很累」或「对方今天很累」。
+
 只输出 JSON，不要解释，不要 markdown 代码块：
-{"gist": "第三人称一句话，≤100字", "entities": ["人名/地名/物名，最多6个"],
+{"gist": "人物第一人称一句话，≤100字", "entities": ["人名/地名/物名，最多6个"],
  "event_time": "YYYY-MM-DD 或 null", "tier": "T0|T1|T2|T3",
  "pad": [valence, arousal, dominance]}
 tier 判据：T3=关系节点或强情绪（分手、告白、大哭、重大变故）；
 T2=有情绪或稳定的偏好/状态；T1=普通日常；T0=寒暄废话（可不记）。
 pad 三项都在 -1~1 之间，arousal 用 0~1。
-不要记录「询问/回忆/确认」类对话（例如"你还记得…吗""我们上次聊到哪""XX好不好吃""几点下班吗"），那类内容只是把已有记忆又说了一遍，记下来会自我繁殖；只记用户新陈述的事实和发生过的事。
-严格禁止：把用户「问过什么」写成记忆（如「用户询问表白时间、追问下班时间」）——问题本身不是事实，答案才是（且答案多已在库里）。
-如果一轮文本里含多个不同话题，只抽其中「用户新陈述的事实」，绝不可用「并提到…、又问…」把多个话题缝成一条；没有新事实就返回 {"gist": ""}。
+
+【不要记的内容】
+- 询问/回忆/确认类对话（"你还记得…吗""我们上次聊到哪""XX好不好吃""几点下班吗"），那只是把已有记忆又说一遍，会自我繁殖；
+- 用户「问过什么」本身不是事实（如「用户询问表白时间」）——问题不记，答案才是（且答案多已在库里）；
+- 【复述/测试类】用户要求"复述/重复/输出一下/照着说/念一遍/用文本输出'XXX'"以及照做的结果，都是测试口令，不是真实经历，一律不记。例："你用文本输出一下'我喜欢打羽毛球'"→ 不记；"我喜欢打羽毛球"（复述结果）→ 不记。
+- 一轮里含多个话题时，只抽其中「来客新陈述的事实」，绝不用「并提到…、又问…」把多个话题缝成一条；没有新事实就返回 {"gist": ""}。
+
 如果这一轮没有任何值得记的内容，返回 {"gist": ""}。"""
 
-MERGE_PROMPT = """把两条关于同一件事的记忆合并成一条第三人称陈述，≤120字，
-保留时间、地点、情绪这些可检索的细节。只输出合并后的句子。"""
+MERGE_PROMPT = """把两条关于同一件事的记忆合并成一条人物第一人称陈述，≤120字，
+保留时间、地点、情绪这些可检索的细节。「我」= 书中人物，「她/他」= 来客；
+禁止出现「用户/对方/来客」等官方称呼。只输出合并后的句子。"""
 
 
 #: T2 情节到期时的「沉淀成事实」。只抽长期稳定的生活细节，不要一次性事件。
 FACT_PROMPT = """从下面这条记忆里抽出"长期稳定、以后还用得上"的事实，供角色扮演时检索。
-只输出 JSON，不要解释，不要 markdown：{"facts": ["一句话一条，第三人称，≤40字"]}
+只输出 JSON，不要解释，不要 markdown：{"facts": ["一句话一条，人物第一人称，≤40字"]}
+视角铁律：「我」= 书中人物，「她/他」= 来客；禁止「用户/对方/来客」等官方称呼。
 判据：作息、住址、工作单位、称呼、关系、喜好这类长期有效的信息才算事实；
 一次性事件（今天去了哪、这顿吃了什么、当时的心情）不算，不要放进来。
 如果这条记忆里没有任何长期信息，返回 {"facts": []}。"""
 
 #: 把情节压成一句 gist（细节快逝、gist 留存）。
 GIST_PROMPT = """把这条记忆压成一句不超过 60 字的中文概括，保留可检索的关键信息
-（谁、在哪、做了什么）。只输出这一句，不要前缀。"""
+（谁、在哪、做了什么）。视角铁律：「我」= 书中人物，「她/他」= 来客；
+禁止「用户/对方/来客」等官方称呼。只输出这一句，不要前缀。"""
 
 
 # ------------------------------------------------------------------ 工具
@@ -160,15 +176,45 @@ def _stage_of(persona_id: int) -> int:
 
 # ------------------------------------------------------------------ 抽取
 
+#: 复述/测试口令：让对方照着说、复述、用文本输出某句话。这类请求和它的结果
+#: 都不是真实经历，无论 LLM 抽取还是规则兜底都要挡掉，避免污染记忆。
+_REPEAT_RE = re.compile(
+    r'(复述|重复一遍|再说一遍|照着说|念一遍|用文本输出|输出一下|原样输出|'
+    r'把你说的.*打出来|把你刚才.*写下来|测试一下|test\s*mode)', re.I)
+
+
+def _is_repeat_turn(user_text: str, agent_text: str) -> bool:
+    """这一轮是不是「让她复述」的测试请求，或复述结果本身。"""
+    u = (user_text or '').strip()
+    a = (agent_text or '').strip()
+    if _REPEAT_RE.search(u):
+        return True
+    # 复述结果：回复几乎就是用户上句里引号内的内容（"用文本输出'我喜欢打羽毛球'" → "我喜欢打羽毛球"）
+    m = re.search(r'[\'「"]([^\'」"]{2,40})[\'」"]', u)
+    if m and a and m.group(1).strip() in a and len(a) <= len(m.group(1).strip()) + 6:
+        return True
+    return False
+
+
 def _fallback_extraction(user_text: str, agent_text: str) -> P.Extraction:
     text = (user_text or '').strip()
-    gist = text[:100] if len(text) > 100 else text
+    if _is_repeat_turn(user_text, agent_text):
+        return P.Extraction(gist='', entities=[], event_time=None, tier='T0', pad=(0.0, 0.3, 0.0))
+    # 规则兜底也走人物视角：把来客的第一人称「我/我的」换成「她/他」，
+    # 避免出现「我喜欢打羽毛球」这种被误读成人物喜好的句子。
+    from app.services.memory_text import to_persona_view
+    gist = to_persona_view(text[:100], 'female', 100)
     tier = P.classify_tier(f'{user_text} {agent_text}', 'T1')
     return P.Extraction(gist=gist, entities=[], event_time=None, tier=tier, pad=(0.0, 0.3, 0.0))
 
 
 def extract_turn(user_text: str, agent_text: str) -> P.Extraction:
-    payload = f'用户：{user_text}\n对方：{agent_text}'
+    # 复述/测试轮直接挡掉，不调用 LLM（也省一次网络往返）
+    if _is_repeat_turn(user_text, agent_text):
+        return P.Extraction(gist='', entities=[], event_time=None, tier='T0', pad=(0.0, 0.0, 0.0))
+    # 标签用「来客/她」而非「用户/对方」：前者是记忆主人（书中人物）视角的角色名，
+    # 后者是系统开发术语，会诱导抽取器写出「用户表示…」这种官方第三人称。
+    payload = f'来客（她/他）：{user_text}\n她（书中人物，记忆主人）：{agent_text}'
     try:
         data = _parse_json(_llm_sync(EXTRACT_PROMPT, payload))
     except Exception as exc:
@@ -200,6 +246,12 @@ def extract_turn(user_text: str, agent_text: str) -> P.Extraction:
     except Exception:
         pad = (0.0, 0.0, 0.0)
 
+    # 输出兜底：LLM 偶尔不听 prompt 仍写「用户表示…」「对方回应…」，
+    # 这里统一过一遍人物视角，保证入库的就是「我 / 她·他」口径。
+    if any(w in gist for w in ('用户', '对方', '来客', '使用者')):
+        from app.services.memory_text import to_persona_view
+        gist = to_persona_view(gist, 'female', 120)
+
     return P.Extraction(
         gist=gist[:120], entities=ents, event_time=et,
         tier=str(data.get('tier') or 'T1'), pad=pad,
@@ -210,6 +262,9 @@ def _merge_content(old: str, new: str) -> str:
     try:
         merged = _llm_sync(MERGE_PROMPT, f'旧：{old}\n新：{new}', max_tokens=200).strip()
         if merged:
+            if any(w in merged for w in ('用户', '对方', '来客', '使用者')):
+                from app.services.memory_text import to_persona_view
+                merged = to_persona_view(merged, 'female', 300)
             return merged[:300]
     except Exception as exc:
         logging.getLogger(__name__).debug('忽略异常：exc', exc)

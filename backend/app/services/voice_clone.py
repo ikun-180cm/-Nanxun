@@ -658,8 +658,10 @@ def speak(text: str, resolved, early: bool = False,
     # 如需本地 TTS，请通过插件（MOD）自行接入，宿主保留 on_tts 钩子供对接。
 
     # 用户自己接的 OpenAI 兼容 TTS：地址/模型配全就走它，优先于百炼。
-    # 云端一旦报错（常见是 418 额度/模型不可用），10 分钟内不再碰它，
-    # 否则每句都要先等一次超时，语音条会「点了半天没反应」。
+    # 云端一旦报错（常见是 418 额度/模型不可用），短暂冷却后改走百炼，
+    # 否则每句都要先等一次超时。原来设 10 分钟太长：配置刚改好/网络瞬时抖动
+    # 也会静默降级 10 分钟，用户以为「语音坏了要预热」。改成 60 秒，
+    # 成功一次即清零（见下方 _CUSTOM_DOWN_UNTIL = 0），恢复更快。
     global _CUSTOM_DOWN_UNTIL
     if speech_provider.is_custom() and time.time() >= _CUSTOM_DOWN_UNTIL:
         from app.services import tts_custom
@@ -733,11 +735,12 @@ def speak(text: str, resolved, early: bool = False,
                          segments=int(meta.get('segments', 1) or 1))
             if not early:
                 _cache_put(key, data, meta)
+            _CUSTOM_DOWN_UNTIL = 0.0  # 成功一次即解除冷却，不用等满 60 秒
             return data, meta
         except Exception as exc:  # noqa: BLE001
             # 云端密钥失效 / 引擎返回 418：之后 10 分钟直接走百炼。
             print(f'[tts] 自定义 TTS 失败，改走百炼：{type(exc).__name__}: {exc}')
-            _CUSTOM_DOWN_UNTIL = time.time() + 600
+            _CUSTOM_DOWN_UNTIL = time.time() + 60
             if tts_cloud.available():
                 try:
                     data, meta = tts_cloud.speak(clean_text, _dashscope_safe(resolved), early=early)

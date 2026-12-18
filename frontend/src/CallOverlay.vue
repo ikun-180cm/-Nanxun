@@ -4,6 +4,7 @@
       <header class="top">
         <p class="kicker">LIVE / 千里传音</p>
         <h2>{{ whoName }}</h2>
+        <WarmupGate compact @ready="warmReady=true" />
         <p class="note" v-if="state==='idle'">直接说话就行，说完停一下，{{ta}}会接。</p>
         <p class="note" v-else-if="state==='rec'">正在听…</p>
         <p class="note" v-else-if="state==='wait'">{{ta}}在听，也在想…</p>
@@ -21,7 +22,7 @@
 
       <div class="dock">
         <div class="mic">
-          <button class="ring" :disabled="!micReady || state==='wait'" @click="toggleRec">
+          <button class="ring" :disabled="!micReady || !warmReady || state==='wait'" @click="toggleRec">
             <span class="glyph">{{ state==='rec' ? '■' : '●' }}</span>
             <span class="cap">{{ state==='rec' ? '说完了' : '说话' }}</span>
           </button>
@@ -30,8 +31,8 @@
         </div>
 
         <form class="type" @submit.prevent="say">
-          <input v-model="text" placeholder="有什么想说的…" :disabled="state==='wait'" />
-          <button class="primary" type="submit" :disabled="!text.trim() || state==='wait'">说</button>
+          <input v-model="text" :placeholder="warmReady ? '有什么想说的…' : '服务预热中，请稍候…'" :disabled="!warmReady || state==='wait'" />
+          <button class="primary" type="submit" :disabled="!warmReady || !text.trim() || state==='wait'">说</button>
         </form>
       </div>
 
@@ -46,6 +47,7 @@ import { computed, onMounted, onBeforeUnmount, ref, nextTick } from 'vue'
 import * as api from './api.js'
 import { speak, hush } from './petBus.js'
 import { pronoun, who } from './pronoun.js'
+import WarmupGate from './WarmupGate.vue'
 
 const props = defineProps({ person: Object, conversationId: [Number, String, null] })
 const emit = defineEmits(['close', 'notice'])
@@ -57,6 +59,7 @@ const text = ref('')
 const err = ref('')
 const state = ref('idle') // idle | rec | wait
 const asrReady = ref(true)
+const warmReady = ref(false)   // 冷启动预热未完成前禁用说话/打字
 const box = ref(null)
 const startedAt = ref(Date.now())
 const now = ref(Date.now())
@@ -90,8 +93,17 @@ onMounted(async () => {
     const s = await api.asrStatus()
     asrReady.value = !!s?.available
   } catch { asrReady.value = false }
-  /* 免按键：一打开千里传音就开始听，不用先点「说话」。 */
-  if (micReady.value) setTimeout(() => { if (!closed && state.value === 'idle') toggleRec() }, 500)
+  /* 免按键：预热完成后自动开始听，不用先点「说话」。
+     冷启动时若预热还没好，等 warmReady 变 true 再开，避免第一句撞上未就绪的 LLM/TTS。 */
+  const tryAutoStart = () => {
+    if (closed || state.value !== 'idle' || !micReady.value || !warmReady.value) return false
+    toggleRec()
+    return true
+  }
+  if (!tryAutoStart()) {
+    const unwatch = setInterval(() => { if (tryAutoStart()) clearInterval(unwatch) }, 500)
+    setTimeout(() => clearInterval(unwatch), 105000)  // 和预热超时兜底对齐
+  }
 })
 
 onBeforeUnmount(() => {
