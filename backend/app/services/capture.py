@@ -553,16 +553,23 @@ def _run(job_id: str, cmd: list[str], *, cwd: Path | None = None,
 
     task = _task_name(job_id)
     _TASK_NAMES[job_id] = task
-    creation = subprocess.run(
-        ['schtasks', '/create', '/tn', task, '/xml', str(xml), '/f'],
-        capture_output=True, text=True, encoding='utf-8', errors='replace',
-        env=_child_env(),
-        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    if creation.returncode != 0:
+    # schtasks 可能被安全策略直接拉黑（抛 PermissionError: WinError 5 而非返回非0），
+    # 必须接住异常走 fallback，否则采集在 select 阶段直接 failed。
+    try:
+        creation = subprocess.run(
+            ['schtasks', '/create', '/tn', task, '/xml', str(xml), '/f'],
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            env=_child_env(),
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        returncode = creation.returncode
+        err_text = (creation.stderr or creation.stdout or '')
+    except Exception as exc:  # noqa: BLE001
+        returncode = -1
+        err_text = f'{type(exc).__name__}: {exc}'
+    if returncode != 0:
         # 计划任务被环境挡住时，先在本进程里直跑（后端若在用户会话里，这条路能用）；
         # 直跑也失败，才退到「请用户双击采集器」这最后一步。
-        _note(job_id, '计划任务不可用，改用后台直跑：'
-                      + (creation.stderr or creation.stdout or '')[:200])
+        _note(job_id, '计划任务不可用，改用后台直跑：' + str(err_text)[:200])
         try:
             rc = _run_inline(job_id, cmd, cwd=cwd, timeout=timeout)
         except Exception as exc:  # noqa: BLE001
@@ -590,14 +597,20 @@ def _run(job_id: str, cmd: list[str], *, cwd: Path | None = None,
         _kill_task(job_id)
         return _wait_for_desktop(job_id, base, done, log, timeout=timeout)
 
-    fire = subprocess.run(
-        ['schtasks', '/run', '/tn', task],
-        capture_output=True, text=True, encoding='utf-8', errors='replace',
-        env=_child_env(),
-        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
-    if fire.returncode != 0:
-        _note(job_id, '计划任务启动失败，已退化为后台直跑：'
-                      + (fire.stderr or fire.stdout or '')[:300])
+    # 同 /create：schtasks 被安全策略拉黑时抛异常而非返回非0，接住走 fallback
+    try:
+        fire = subprocess.run(
+            ['schtasks', '/run', '/tn', task],
+            capture_output=True, text=True, encoding='utf-8', errors='replace',
+            env=_child_env(),
+            creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+        fire_rc = fire.returncode
+        fire_err = (fire.stderr or fire.stdout or '')
+    except Exception as exc:  # noqa: BLE001
+        fire_rc = -1
+        fire_err = f'{type(exc).__name__}: {exc}'
+    if fire_rc != 0:
+        _note(job_id, '计划任务启动失败，已退化为后台直跑：' + str(fire_err)[:300])
         _kill_task(job_id)
         return _run_inline(job_id, cmd, cwd=cwd, timeout=timeout)
 
