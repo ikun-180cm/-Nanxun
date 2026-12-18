@@ -10,3 +10,6 @@ sentence-transformers>=3.0,<4
 chromadb>=0.5
 torch>=2.4
 numpy>=1.26
+
+# 微信采集/OCR 依赖；10.3.0 的 _imaging.pyd 在分发包里 DLL 加载失败，固定 13+
+Pillow>=13.0.0
