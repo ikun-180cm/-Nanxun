@@ -196,25 +196,41 @@ def _is_repeat_turn(user_text: str, agent_text: str) -> bool:
     return False
 
 
-def _fallback_extraction(user_text: str, agent_text: str) -> P.Extraction:
+def _user_gender(user_id: int) -> str:
+    """来客性别（male→他 / 其余→她）。抽取要用真实性别，不能写死 female。"""
+    try:
+        from app.models import User
+        with session_scope() as s:
+            row = s.query(User.gender).filter(User.id == int(user_id)).first()
+        if row and str(row[0] or '').lower() == 'male':
+            return 'male'
+    except Exception as exc:  # noqa: BLE001
+        logging.getLogger(__name__).debug('读用户性别失败，按默认女：%s', exc)
+    return 'female'
+
+
+def _fallback_extraction(user_text: str, agent_text: str, gender: str = 'female') -> P.Extraction:
     text = (user_text or '').strip()
     if _is_repeat_turn(user_text, agent_text):
         return P.Extraction(gist='', entities=[], event_time=None, tier='T0', pad=(0.0, 0.3, 0.0))
     # 规则兜底也走人物视角：把来客的第一人称「我/我的」换成「她/他」，
     # 避免出现「我喜欢打羽毛球」这种被误读成人物喜好的句子。
     from app.services.memory_text import to_persona_view
-    gist = to_persona_view(text[:100], 'female', 100)
+    gist = to_persona_view(text[:100], gender, 100)
     tier = P.classify_tier(f'{user_text} {agent_text}', 'T1')
     return P.Extraction(gist=gist, entities=[], event_time=None, tier=tier, pad=(0.0, 0.3, 0.0))
 
 
-def extract_turn(user_text: str, agent_text: str) -> P.Extraction:
+def extract_turn(user_text: str, agent_text: str, gender: str = 'female') -> P.Extraction:
     # 复述/测试轮直接挡掉，不调用 LLM（也省一次网络往返）
     if _is_repeat_turn(user_text, agent_text):
         return P.Extraction(gist='', entities=[], event_time=None, tier='T0', pad=(0.0, 0.0, 0.0))
-    # 标签用「来客/她」而非「用户/对方」：前者是记忆主人（书中人物）视角的角色名，
+    # 明确告诉抽取器来客性别（男→他/女→她），否则 prompt 里「按来客性别选」没依据，
+    # LLM 默认一律写「她」，男性用户就被误记成「她说…」。
+    you = '他' if gender == 'male' else '她'
+    # 标签用「来客（X）」而非「用户/对方」：前者是记忆主人（书中人物）视角的角色名，
     # 后者是系统开发术语，会诱导抽取器写出「用户表示…」这种官方第三人称。
-    payload = f'来客（她/他）：{user_text}\n她（书中人物，记忆主人）：{agent_text}'
+    payload = f'来客（{you}）：{user_text}\n她（书中人物，记忆主人）：{agent_text}'
     try:
         data = _parse_json(_llm_sync(EXTRACT_PROMPT, payload))
     except Exception as exc:
@@ -247,10 +263,10 @@ def extract_turn(user_text: str, agent_text: str) -> P.Extraction:
         pad = (0.0, 0.0, 0.0)
 
     # 输出兜底：LLM 偶尔不听 prompt 仍写「用户表示…」「对方回应…」，
-    # 这里统一过一遍人物视角，保证入库的就是「我 / 她·他」口径。
+    # 这里统一过一遍人物视角，保证入库的就是「我 / 她·他」口径（性别按来客）。
     if any(w in gist for w in ('用户', '对方', '来客', '使用者')):
         from app.services.memory_text import to_persona_view
-        gist = to_persona_view(gist, 'female', 120)
+        gist = to_persona_view(gist, gender, 120)
 
     return P.Extraction(
         gist=gist[:120], entities=ents, event_time=et,
@@ -364,15 +380,17 @@ def remember_turn(user_id: int, persona_id: int, user_text: str,
         return {'action': 'skip', 'id': 0, 'tier': ''}
 
     stage = _stage_of(persona_id)
+    # 来客性别决定抽取里用「他/她」：注册 male 的必须用「他」，不能写死 female。
+    _gender = _user_gender(user_id)
 
     # 抽取（LLM，最长 90s）必须在开事务之前做完。
     # 原来它作为回调传给 P.ingest，在 session 事务里执行：连接池只有 10 条、
     # pool_timeout=5s，十来个并发就把池占满，整站随后全部超时。
     try:
-        _ext = extract_turn(user_text, agent_text or '')
+        _ext = extract_turn(user_text, agent_text or '', _gender)
     except Exception as exc:  # noqa: BLE001
         logger.warning('[memory] 抽取异常，走规则兜底：%s', exc)
-        _ext = _fallback_extraction(user_text, agent_text or '')
+        _ext = _fallback_extraction(user_text, agent_text or '', _gender)
 
     def _cached_extract(_u: str, _a: str):
         return _ext

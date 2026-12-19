@@ -78,18 +78,22 @@ class ItemIn(BaseModel):
 def _node(item, gender: str = 'female') -> dict:
     """图谱节点。z 用「现在有多牢」：越牢越靠前，衰减中的往后沉。"""
     from datetime import datetime
-    from app.services.memory_text import to_persona_view
 
     now = datetime.now()
     age_days = max((now - item.ingest_at).total_seconds() / 86400, 0) if item.ingest_at else 0
+    # 入库 gist 已是人物第一人称视角（「她/他」=来客，「我」=人物），
+    # 记忆条目页显示的就是 value 原文。星图 display 直接照搬同一份原文，
+    # 绝不再过 to_persona_view——任何二次转换都会把「我/她/他」的指代改错
+    # （如「她说我一如既往…」→「我说我…」、「我今天六点四十…」→「他今天…」）。
+    display = str(item.value or '').strip()
     return {
         'id': item.id,
         'kind': item.kind,
         'subject': item.subject,
         'slot': item.slot_key or item.slot or '',
         'value': item.value,
-        # 展示版：人物第一人称视角（用户→她/他按性别，人物→我）；value 原文保留
-        'display': to_persona_view(item.value, gender, 60),
+        # 展示版：照搬记忆条目页的 value 原文，不做任何视角二次转换
+        'display': display,
         'status': item.status,
         'importance': round(float(item.importance or 1), 2),
         'strength': round(float(item.strength or 0), 3),
